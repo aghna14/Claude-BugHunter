@@ -5,17 +5,17 @@ import path from "node:path";
 import sharp from "sharp";
 
 /**
- * Logo Diskominfo Ciamis untuk dokumen PDF. Gambar dipangkas dari padding
- * transparannya lalu dijadikan data URL — @react-pdf/renderer hanya menerima
- * sumber gambar inline saat dipanggil dari server.
+ * Logo Kabupaten Ciamis untuk dokumen sertifikat (public/ciamis.png). Gambar
+ * dipangkas dari padding transparannya lalu dijadikan data URL — @react-pdf/renderer
+ * hanya menerima sumber gambar inline saat dipanggil dari server.
  *
  * Hasil di-cache berdasarkan mtime/ukuran file, jadi mengganti
- * `public/kominfocms.png` langsung terpakai tanpa restart.
+ * `public/ciamis.png` langsung terpakai tanpa restart.
  */
 let cache: { key: string; url: string } | null = null;
 
-export async function getKominfoLogoDataUrl(): Promise<string> {
-  const file = path.join(process.cwd(), "public", "kominfocms.png");
+export async function getCertificateLogoDataUrl(): Promise<string> {
+  const file = path.join(process.cwd(), "public", "ciamis.png");
   const { mtimeMs, size } = await stat(file);
   const key = `${mtimeMs}:${size}`;
   if (cache?.key === key) return cache.url;

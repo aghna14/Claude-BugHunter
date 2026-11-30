@@ -4,7 +4,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import QRCode from "qrcode";
 import type { Prisma } from "@prisma/client";
 import { APP_TYPE_META } from "@/lib/constants";
-import { getKominfoLogoDataUrl } from "@/lib/brand-assets";
+import { getCertificateLogoDataUrl } from "@/lib/brand-assets";
 import { getTteConfig } from "@/lib/tte";
 import { CertificateDoc } from "@/lib/pdf/certificate";
 
@@ -39,7 +39,7 @@ export async function buildCertificatePdf(
 ): Promise<{ buffer: Uint8Array<ArrayBuffer>; filename: string; verifyUrl: string }> {
   const baseUrl = (options.baseUrl || certificateBaseUrl()).replace(/\/+$/, "");
   const verifyUrl = `${baseUrl}/verify/${cert.code}`;
-  const [logoDataUrl, config] = await Promise.all([getKominfoLogoDataUrl(), getTteConfig()]);
+  const [logoDataUrl, config] = await Promise.all([getCertificateLogoDataUrl(), getTteConfig()]);
 
   const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
     margin: 0,

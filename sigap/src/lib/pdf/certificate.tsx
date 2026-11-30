@@ -27,7 +27,7 @@ const s = StyleSheet.create({
   },
 
   header: { alignItems: "center" },
-  logo: { width: 78, height: 63, objectFit: "contain" },
+  logo: { width: 58, height: 76, objectFit: "contain" },
   org: { fontSize: 14, fontFamily: "Helvetica-Bold", color: C.ink, letterSpacing: 0.4, marginTop: 8 },
   orgSub: { fontSize: 12.5, fontFamily: "Helvetica-Bold", color: C.ink, letterSpacing: 0.4, marginTop: 2 },
   rule: { height: 2, backgroundColor: C.brand, marginTop: 10 },
