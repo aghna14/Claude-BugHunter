@@ -24,6 +24,8 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { LogoMark } from "@/components/brand";
@@ -118,6 +120,7 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [certCode, setCertCode] = useState("");
   const [certError, setCertError] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
   const reduced = useReducedMotion();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -128,14 +131,64 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
     }
   }, []);
 
+  // Greet the visitor with the browser's Indonesian text-to-speech voice.
+  const speak = useCallback(
+    (text: string) => {
+      if (!soundOn) return;
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      try {
+        const synth = window.speechSynthesis;
+        if (synth.speaking || synth.pending) synth.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "id-ID";
+        utterance.rate = 0.97;
+        utterance.pitch = 1.02;
+        utterance.volume = 1;
+        const voices = synth.getVoices() || [];
+        const idVoice =
+          voices.find((v) => /^id[-_]/i.test(v.lang)) ||
+          voices.find((v) => /indones/i.test(v.name));
+        if (idVoice) utterance.voice = idVoice;
+        synth.speak(utterance);
+      } catch {
+        /* Speech synthesis unavailable — stay silent. */
+      }
+    },
+    [soundOn],
+  );
+
+  // Warm up the voice list (populated asynchronously in some browsers).
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    const load = () => {
+      try {
+        synth.getVoices();
+      } catch {
+        /* ignore */
+      }
+    };
+    load();
+    synth.addEventListener?.("voiceschanged", load);
+    return () => {
+      synth.removeEventListener?.("voiceschanged", load);
+      try {
+        synth.cancel();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, []);
+
   const enter = useCallback(() => {
     if (phase !== "sealed") return;
     setSelected(null);
     setSheetOpen(false);
     setPhase("opening");
     clearTimer();
+    speak("Selamat datang di Diskominfo Ciamis.");
     timer.current = setTimeout(() => setPhase("inside"), reduced ? 450 : 2650);
-  }, [phase, reduced, clearTimer]);
+  }, [phase, reduced, clearTimer, speak]);
 
   const reset = useCallback(() => {
     clearTimer();
@@ -143,7 +196,8 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
     setChipHover(null);
     setSceneHover(null);
     setPhase("sealed");
-  }, [clearTimer]);
+    speak("Terima kasih sudah berkunjung di Diskominfo Ciamis.");
+  }, [clearTimer, speak]);
 
   const select = useCallback((index: number | null) => {
     setSelected(index);
@@ -240,6 +294,31 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
               <span className="hidden sm:inline">Tutup Gerbang</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              setSoundOn((on) => {
+                const next = !on;
+                if (!next && typeof window !== "undefined" && "speechSynthesis" in window) {
+                  try {
+                    window.speechSynthesis.cancel();
+                  } catch {
+                    /* ignore */
+                  }
+                }
+                return next;
+              });
+            }}
+            aria-label={soundOn ? "Matikan suara satpam" : "Nyalakan suara satpam"}
+            title={soundOn ? "Suara satpam aktif" : "Suara satpam nonaktif"}
+            className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-white/75 backdrop-blur transition hover:border-white/25 hover:text-white"
+          >
+            {soundOn ? (
+              <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5 text-white/40" />
+            )}
+          </button>
           <button
             type="button"
             onClick={() => setSheetOpen(true)}

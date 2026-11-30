@@ -278,6 +278,122 @@ function makeRadialTexture(T: typeof import("three"), color: string) {
   return texture;
 }
 
+/** A low-poly security guard standing at the gate. Returned pivots animate
+ *  his greeting (invite you in) and his bow (thank you on the way out). */
+function makeGuard(
+  T: typeof import("three"),
+  tm: <M extends { dispose: () => void }>(m: M) => M,
+  tr: <G extends { dispose: () => void }>(g: G) => G,
+) {
+  const skinMat = tm(
+    new T.MeshStandardMaterial({ color: 0xd6a276, roughness: 0.75, metalness: 0.05 }),
+  );
+  const shirtMat = tm(
+    new T.MeshStandardMaterial({
+      color: 0x1a2350,
+      roughness: 0.5,
+      metalness: 0.35,
+      emissive: 0x0b1230,
+      emissiveIntensity: 0.4,
+    }),
+  );
+  const pantsMat = tm(
+    new T.MeshStandardMaterial({ color: 0x0a0f22, roughness: 0.7, metalness: 0.25 }),
+  );
+  const capMat = tm(
+    new T.MeshStandardMaterial({
+      color: 0x0a1024,
+      roughness: 0.45,
+      metalness: 0.5,
+      emissive: 0x1a2456,
+      emissiveIntensity: 0.35,
+    }),
+  );
+  const darkMat = tm(
+    new T.MeshStandardMaterial({ color: 0x02030a, roughness: 0.6, metalness: 0.4 }),
+  );
+  const badgeMat = tm(new T.MeshBasicMaterial({ color: 0x8fe9ff }));
+  const bandMat = tm(
+    new T.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.85,
+      side: T.DoubleSide,
+    }),
+  );
+
+  const root = new T.Group();
+  const body = new T.Group();
+  root.add(body);
+
+  // Legs + shoes stay planted on the root so the bow only bends the torso.
+  const legGeo = tr(new T.CylinderGeometry(0.085, 0.1, 0.8, 12));
+  const shoeGeo = tr(new T.BoxGeometry(0.17, 0.09, 0.28));
+  for (const s of [-1, 1]) {
+    const leg = new T.Mesh(legGeo, pantsMat);
+    leg.position.set(s * 0.11, 0.42, 0);
+    root.add(leg);
+    const shoe = new T.Mesh(shoeGeo, darkMat);
+    shoe.position.set(s * 0.11, 0.05, 0.05);
+    root.add(shoe);
+  }
+
+  // Torso + belt + badge.
+  const torso = new T.Mesh(tr(new T.CylinderGeometry(0.2, 0.16, 0.7, 14)), shirtMat);
+  torso.position.set(0, 1.16, 0);
+  body.add(torso);
+  const belt = new T.Mesh(tr(new T.CylinderGeometry(0.176, 0.176, 0.08, 14)), darkMat);
+  belt.position.set(0, 0.85, 0);
+  body.add(belt);
+  const badge = new T.Mesh(tr(new T.BoxGeometry(0.08, 0.1, 0.02)), badgeMat);
+  badge.position.set(0.13, 1.33, 0.16);
+  body.add(badge);
+
+  // Arms pivoting at the shoulders.
+  const armGeo = tr(new T.CylinderGeometry(0.06, 0.052, 0.6, 10));
+  const handGeo = tr(new T.SphereGeometry(0.072, 12, 12));
+  const makeArm = (side: number) => {
+    const pivot = new T.Group();
+    pivot.position.set(side * 0.235, 1.42, 0);
+    const upper = new T.Mesh(armGeo, shirtMat);
+    upper.position.y = -0.3;
+    pivot.add(upper);
+    const hand = new T.Mesh(handGeo, skinMat);
+    hand.position.y = -0.64;
+    pivot.add(hand);
+    body.add(pivot);
+    return pivot;
+  };
+  const leftArm = makeArm(-1);
+  const rightArm = makeArm(1);
+
+  // Head + peaked cap.
+  const neck = new T.Mesh(tr(new T.CylinderGeometry(0.06, 0.07, 0.09, 10)), skinMat);
+  neck.position.set(0, 1.55, 0);
+  body.add(neck);
+  const head = new T.Mesh(tr(new T.SphereGeometry(0.145, 18, 18)), skinMat);
+  head.position.set(0, 1.68, 0);
+  head.scale.set(0.94, 1, 0.96);
+  body.add(head);
+  const capCrown = new T.Mesh(
+    tr(new T.SphereGeometry(0.152, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55)),
+    capMat,
+  );
+  capCrown.position.set(0, 1.71, 0);
+  body.add(capCrown);
+  const brim = new T.Mesh(tr(new T.BoxGeometry(0.28, 0.028, 0.18)), capMat);
+  brim.position.set(0, 1.69, 0.13);
+  body.add(brim);
+  const band = new T.Mesh(
+    tr(new T.CylinderGeometry(0.152, 0.152, 0.04, 18, 1, true)),
+    bandMat,
+  );
+  band.position.set(0, 1.66, 0);
+  body.add(band);
+
+  return { root, body, leftArm, rightArm, head };
+}
+
 /* -------------------------------------------------------------- component */
 
 export function PortalScene({
@@ -758,6 +874,34 @@ export function PortalScene({
       pool.position.set(0, 0.03, DOOR_Z - 4);
       scene.add(pool);
 
+      /* --- security guard at the gate ---------------------------------- */
+      const guard = makeGuard(T, tm, tr);
+      guard.root.position.set(narrow ? -1.62 : -2.5, 0, DOOR_Z + 1.5);
+      guard.root.rotation.y = 0.22; // faces the visitor
+      guard.root.scale.setScalar(narrow ? 1.02 : 1.14);
+      scene.add(guard.root);
+
+      const guardShadow = new T.Mesh(
+        tr(new T.PlaneGeometry(1.6, 1.6)),
+        tm(
+          new T.MeshBasicMaterial({
+            map: makeRadialTexture(T, "#000000"),
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false,
+          }),
+        ),
+      );
+      guardShadow.rotation.x = -Math.PI / 2;
+      guardShadow.position.set(guard.root.position.x + 0.2, 0.045, DOOR_Z + 1.35);
+      scene.add(guardShadow);
+
+      // Greeting state: invite on the way in, thanks on the way out.
+      let invite = 0;
+      let thanks = 0;
+      let hasOpened = false;
+      let prevOpenP = 0;
+
       /* --- holographic service panels ---------------------------------- */
       type Panel = {
         group: THREE_NS.Group;
@@ -996,6 +1140,29 @@ export function PortalScene({
         // Cursor affordance.
         canvas.style.cursor =
           live.current.phase === "inside" && rayHover != null ? "pointer" : "default";
+
+        // Guard greeting: invite you in while opening, bow thanks while closing.
+        const closingNow = openP < prevOpenP - 1e-5;
+        if (openP > 0.85) hasOpened = true;
+        const inviteTarget = !closingNow && openP > 0.14 ? 1 : 0;
+        const thanksTarget = closingNow && hasOpened ? 1 : 0;
+        invite += (inviteTarget - invite) * Math.min(1, dt * 5);
+        thanks += (thanksTarget - thanks) * Math.min(1, dt * 4);
+        if (openP < 0.02) hasOpened = false;
+        prevOpenP = openP;
+
+        const idle = reduceMotion ? 0 : Math.sin(time * 1.05) * 0.012;
+        const wave = Math.sin(time * 3.4) * 0.14 * invite;
+        // Right arm sweeps up and out to welcome, folds in to bow.
+        guard.rightArm.rotation.x = -1.18 * invite - 0.34 * thanks + wave;
+        guard.rightArm.rotation.z = 0.34 * invite + 0.05 * thanks;
+        // Left arm relaxes, comes forward with the bow.
+        guard.leftArm.rotation.x = -0.42 * thanks;
+        guard.leftArm.rotation.z = -0.12;
+        // Polite bow toward the visitor, plus a light breathing bob.
+        guard.body.rotation.x = 0.24 * thanks + idle;
+        guard.root.position.y = reduceMotion ? 0 : Math.sin(time * 0.9) * 0.012;
+        guard.head.rotation.x = -0.14 * invite + (reduceMotion ? 0 : Math.sin(time * 4) * 0.05 * thanks);
 
         webgl.render(scene, camera);
       };
