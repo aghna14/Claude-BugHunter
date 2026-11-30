@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   Award,
   CheckCircle2,
+  DoorClosed,
   DoorOpen,
   FilePlus2,
   FileSignature,
@@ -227,6 +228,18 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+          {phase !== "sealed" && (
+            <button
+              type="button"
+              onClick={reset}
+              aria-label="Tutup gerbang dan kembali ke awal"
+              title="Tutup gerbang"
+              className="group inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-[12px] font-semibold text-white/75 backdrop-blur transition hover:border-rose-300/30 hover:bg-rose-500/10 hover:text-white sm:px-3"
+            >
+              <DoorClosed className="h-3.5 w-3.5 text-rose-300" />
+              <span className="hidden sm:inline">Tutup Gerbang</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setSheetOpen(true)}
@@ -414,9 +427,21 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
                 ))}
               </div>
             </div>
-            <p className="mt-2 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-white/30">
-              <Hand className="h-3 w-3" /> Sentuh panel 3D atau pilih kartu
-            </p>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-white/30">
+                <Hand className="h-3 w-3" />
+                <span className="hidden sm:inline">Sentuh panel 3D atau pilih kartu</span>
+                <span className="sm:hidden">Pilih layanan</span>
+              </p>
+              <button
+                type="button"
+                onClick={reset}
+                aria-label="Tutup gerbang dan kembali ke awal"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/55 backdrop-blur transition hover:border-rose-300/30 hover:bg-rose-500/10 hover:text-white"
+              >
+                <DoorClosed className="h-3 w-3 text-rose-300" /> Tutup Gerbang
+              </button>
+            </div>
           </div>
         </div>
       )}
