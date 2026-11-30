@@ -62,17 +62,23 @@ export function makeGuard(
   const body = new T.Group();
   root.add(body);
 
-  // Legs + shoes stay planted on the root so the bow only bends the torso.
+  // Legs + shoes pivot at the hips so a scene can swing them for walking.
   const legGeo = tr(new T.CylinderGeometry(0.085, 0.1, 0.8, 12));
   const shoeGeo = tr(new T.BoxGeometry(0.17, 0.09, 0.28));
-  for (const s of [-1, 1]) {
+  const makeLeg = (side: number) => {
+    const pivot = new T.Group();
+    pivot.position.set(side * 0.11, 0.82, 0);
     const leg = new T.Mesh(legGeo, pantsMat);
-    leg.position.set(s * 0.11, 0.42, 0);
-    root.add(leg);
+    leg.position.y = -0.4;
+    pivot.add(leg);
     const shoe = new T.Mesh(shoeGeo, darkMat);
-    shoe.position.set(s * 0.11, 0.05, 0.05);
-    root.add(shoe);
-  }
+    shoe.position.set(0, -0.77, 0.05);
+    pivot.add(shoe);
+    root.add(pivot);
+    return pivot;
+  };
+  const leftLeg = makeLeg(-1);
+  const rightLeg = makeLeg(1);
 
   // Torso + belt + badge.
   const torso = new T.Mesh(tr(new T.CylinderGeometry(0.2, 0.16, 0.7, 14)), shirtMat);
@@ -134,5 +140,5 @@ export function makeGuard(
   capEmblem.position.set(0, 1.72, 0.146);
   body.add(capEmblem);
 
-  return { root, body, leftArm, rightArm, head };
+  return { root, body, leftArm, rightArm, head, leftLeg, rightLeg };
 }

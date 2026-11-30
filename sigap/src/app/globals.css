@@ -382,3 +382,74 @@
 .pulse-dot {
   animation: pulseDot 2s ease-in-out infinite;
 }
+
+/* --- Registration page: two torn halves fused by the guards --- */
+.register-cover-stage {
+  transform-origin: 50% 50%;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* On phones the full card would hide the guards, so the torn card starts as a
+   smaller "document" between them and swells into place once the halves meet. */
+@media (max-width: 1023px) {
+  .register-cover-stage {
+    transform: translate3d(0, -9%, 0) scale(0.56);
+  }
+}
+
+.register-fuse {
+  background: radial-gradient(
+    55% 55% at 50% 50%,
+    color-mix(in oklab, var(--accent) 42%, transparent),
+    transparent 72%
+  );
+  filter: blur(8px);
+}
+
+.register-seam {
+  position: absolute;
+  top: 5%;
+  bottom: 5%;
+  left: 51%;
+  width: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(198, 206, 255, 0.6) 22%,
+    rgba(198, 206, 255, 0.6) 78%,
+    transparent
+  );
+  filter: blur(1px) drop-shadow(0 0 8px rgba(129, 140, 248, 0.75));
+  opacity: 0;
+  transform: translateX(-50%) scaleY(0.6);
+}
+
+@keyframes registerSeam {
+  0%,
+  60% {
+    opacity: 0;
+    transform: translateX(-50%) scaleY(0.55);
+  }
+  84% {
+    opacity: 0.8;
+    transform: translateX(-50%) scaleY(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scaleY(1);
+  }
+}
+
+@keyframes registerFuse {
+  0%,
+  62% {
+    opacity: 0;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
