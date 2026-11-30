@@ -216,6 +216,115 @@
   .delay-4 {
     animation-delay: 240ms;
   }
+
+  /* --- Landing page motion (scoped by class, safe to reuse) --- */
+  .landing-marquee {
+    animation: landingMarquee 32s linear infinite;
+  }
+  .landing-float {
+    animation: landingFloat 7s ease-in-out infinite;
+  }
+  .landing-float-slow {
+    animation: landingFloat 11s ease-in-out infinite;
+  }
+  .landing-aurora-a {
+    animation: landingAuroraA 22s ease-in-out infinite alternate;
+  }
+  .landing-aurora-b {
+    animation: landingAuroraB 26s ease-in-out infinite alternate;
+  }
+  .landing-shimmer {
+    background-size: 220% 100%;
+    animation: landingShimmer 7s linear infinite;
+  }
+  .landing-scan {
+    animation: landingScan 3.4s ease-in-out infinite;
+  }
+  .landing-spin-slow {
+    animation: landingSpin 45s linear infinite;
+  }
+}
+
+@keyframes landingMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes landingFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes landingAuroraA {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(6%, 4%, 0) scale(1.16);
+  }
+}
+
+@keyframes landingAuroraB {
+  0% {
+    transform: translate3d(3%, 2%, 0) scale(1.12);
+  }
+  100% {
+    transform: translate3d(-5%, -3%, 0) scale(1);
+  }
+}
+
+@keyframes landingShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes landingScan {
+  0% {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+
+@keyframes landingSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-marquee,
+  .landing-float,
+  .landing-float-slow,
+  .landing-aurora-a,
+  .landing-aurora-b,
+  .landing-shimmer,
+  .landing-scan,
+  .landing-spin-slow {
+    animation: none !important;
+  }
 }
 
 @keyframes fadeUp {
