@@ -10,6 +10,7 @@ import {
   Download,
   ExternalLink,
   FileCode2,
+  FileSignature,
   QrCode,
   ShieldCheck,
   Timer,
@@ -18,11 +19,13 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { canManage, requireUser } from "@/lib/auth";
-import { cn, daysUntil, formatDate } from "@/lib/utils";
+import { cn, daysUntil, formatDate, formatDateTime } from "@/lib/utils";
+import { getTteConfig, tteReadiness } from "@/lib/tte";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { CopyButton } from "@/components/copy-button";
 import { Modal } from "@/components/modal";
 import { revokeCertificate } from "@/app/actions/certificates";
+import { signCertificate } from "@/app/actions/tte";
 
 export default async function CertificateDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -37,6 +40,8 @@ export default async function CertificateDetailPage({ params }: { params: Promis
 
   const days = daysUntil(cert.expiresAt);
   const valid = cert.status === "ACTIVE" && days >= 0;
+  const tteCheck = tteReadiness(await getTteConfig());
+  const tteSigned = Boolean(cert.tteSignedAt);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   const embed = `<a href="${appUrl}/verify/${cert.code}" target="_blank" rel="noopener">\n  <img src="${appUrl}/api/watermark/${cert.code}?format=png" width="260" alt="Terverifikasi SIGAP — Diskominfo Ciamis" />\n</a>`;
   const qrUrl = `${appUrl}/verify/${cert.code}`;
@@ -79,7 +84,10 @@ export default async function CertificateDetailPage({ params }: { params: Promis
           <a href={`/verify/${cert.code}`} target="_blank" className="btn-outline">
             <ExternalLink className="h-4 w-4" /> Verifikasi Publik
           </a>
-          <a href={`/api/watermark/${cert.code}?format=png&download=1`} className="btn-primary">
+          <a href={`/api/certificates/${cert.code}/pdf?download=1`} className="btn-primary">
+            <Download className="h-4 w-4" /> Unduh Sertifikat
+          </a>
+          <a href={`/api/watermark/${cert.code}?format=png&download=1`} className="btn-outline">
             <Download className="h-4 w-4" /> Unduh Watermark
           </a>
         </div>
@@ -163,6 +171,14 @@ export default async function CertificateDetailPage({ params }: { params: Promis
                 { label: "Sisa masa berlaku", value: days >= 0 ? `${days} hari` : "Kedaluwarsa" },
                 { label: "Verifikasi publik", value: `${cert.verificationCount} kali` },
                 { label: "Diterbitkan oleh", value: cert.issuedBy?.name ?? "Diskominfo" },
+                {
+                  label: "Tanda tangan elektronik",
+                  value: tteSigned ? (
+                    <span className="text-emerald-600 dark:text-emerald-400">Ditandatangani</span>
+                  ) : (
+                    <span className="text-muted">Belum</span>
+                  ),
+                },
               ].map((row) => (
                 <div key={row.label} className="flex items-start justify-between gap-3 border-b border-line/60 pb-2.5 last:border-0 last:pb-0">
                   <dt className="text-muted">{row.label}</dt>
@@ -195,6 +211,102 @@ export default async function CertificateDetailPage({ params }: { params: Promis
               <a href={cert.application.url} target="_blank" rel="noreferrer" className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[11px] text-muted hover:text-accent">
                 {cert.application.url.replace(/^https?:\/\//, "")} <ExternalLink className="h-3 w-3" />
               </a>
+            )}
+          </div>
+
+          <div className="card p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <FileSignature className="h-4 w-4 text-accent" /> Tanda Tangan Elektronik
+              </h2>
+              <span
+                className={cn(
+                  "badge",
+                  tteSigned
+                    ? "bg-emerald-500/10 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400"
+                    : "bg-amber-500/10 text-amber-600 ring-amber-500/20 dark:text-amber-400",
+                )}
+              >
+                {tteSigned ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
+                {tteSigned ? "Ditandatangani" : "Belum"}
+              </span>
+            </div>
+
+            {tteSigned ? (
+              <>
+                <dl className="space-y-2.5 text-xs">
+                  {[
+                    { label: "Penyelenggara", value: cert.tteProvider ?? "—" },
+                    { label: "Penanda tangan", value: cert.tteSignerName ?? "—" },
+                    { label: "Waktu", value: cert.tteSignedAt ? formatDateTime(cert.tteSignedAt) : "—" },
+                    ...(cert.tteCertificateId
+                      ? [{ label: "ID sertifikat", value: cert.tteCertificateId }]
+                      : []),
+                    ...(cert.tteSignedByName
+                      ? [{ label: "Ditandatangani oleh", value: cert.tteSignedByName }]
+                      : []),
+                  ].map((row) => (
+                    <div key={row.label} className="flex items-start justify-between gap-3 border-b border-line/60 pb-2.5 last:border-0 last:pb-0">
+                      <dt className="shrink-0 text-muted">{row.label}</dt>
+                      <dd className="break-words text-right font-medium text-fg">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {cert.tteDocumentHash && (
+                  <div className="mt-3 rounded-lg border border-line bg-surface-2/50 p-2.5">
+                    <p className="text-[9px] uppercase tracking-wider text-muted">Sidik jari dokumen</p>
+                    <p className="mt-0.5 break-all font-mono text-[10px] text-muted">{cert.tteDocumentHash}</p>
+                  </div>
+                )}
+                <a href={`/api/certificates/${cert.code}/pdf?download=1`} className="btn-outline mt-3 w-full">
+                  <Download className="h-4 w-4" /> Unduh PDF Bertanda Tangan
+                </a>
+              </>
+            ) : (
+              <>
+                <p className="text-[11px] leading-relaxed text-muted">
+                  Dokumen sertifikat belum ditandatangani secara elektronik. Unduhan saat ini berupa PDF biasa tanpa TTE.
+                </p>
+                {canManage(user.role) ? (
+                  tteCheck.ready ? (
+                    <form action={signCertificate} className="mt-3 space-y-2">
+                      <input type="hidden" name="id" value={cert.id} />
+                      <label className="label">Passphrase TTE</label>
+                      <input
+                        name="passphrase"
+                        type="password"
+                        className="input text-xs"
+                        placeholder="Passphrase sertifikat elektronik"
+                        autoComplete="new-password"
+                        required
+                      />
+                      <p className="text-[10px] leading-relaxed text-muted">
+                        Passphrase diteruskan ke gateway TTE dan tidak disimpan di basis data.
+                      </p>
+                      <ConfirmSubmit
+                        message="Tandatangani dokumen sertifikat ini secara elektronik?"
+                        className="btn-primary w-full"
+                      >
+                        <FileSignature className="h-4 w-4" /> Tandatangani Sekarang
+                      </ConfirmSubmit>
+                    </form>
+                  ) : (
+                    <div className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-3 text-[10.5px] leading-relaxed text-muted">
+                      <p className="flex items-center gap-1.5 font-semibold text-amber-600 dark:text-amber-400">
+                        <AlertTriangle className="h-3.5 w-3.5" /> TTE belum siap
+                      </p>
+                      <p className="mt-1">Lengkapi konfigurasi: {tteCheck.missing.join(", ")}.</p>
+                      <Link href="/settings/tte" className="mt-2 inline-flex items-center gap-1 font-medium text-accent hover:underline">
+                        Buka Konfigurasi TTE <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  )
+                ) : (
+                  <p className="mt-3 text-[10px] text-muted">
+                    Tanda tangan elektronik dilakukan oleh administrator Diskominfo.
+                  </p>
+                )}
+              </>
             )}
           </div>
 

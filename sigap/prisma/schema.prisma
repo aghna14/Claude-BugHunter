@@ -301,7 +301,45 @@ model Certificate {
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
+  /// Hasil Tanda Tangan Elektronik (TTE) atas dokumen sertifikat. Semua kolom
+  /// nullable: sertifikat lama tetap sah dan kolom terisi hanya setelah dokumen
+  /// benar-benar ditandatangani lewat gateway TTE.
+  tteSignedAt       DateTime?
+  tteProvider       String?
+  tteCertificateId  String?
+  tteDocumentHash   String?
+  tteSignerName     String?
+  tteSignedById     String?
+  tteSignedByName   String?
+  tteFileData       Bytes?      @db.LongBlob
+  tteFileName       String?
+  tteFileSize       Int?
+
   @@index([status])
+  @@index([tteSignedAt])
+}
+
+/// Konfigurasi TTE tingkat aplikasi (satu baris, id = "global"), diisi manual
+/// oleh Super Admin lewat halaman Pengaturan → Konfigurasi TTE.
+model TteConfig {
+  id                String   @id @default("global")
+  enabled           Boolean  @default(false)
+  providerName      String   @default("Penyelenggara Sertifikat Elektronik")
+  serverUrl         String   @default("")
+  nik               String   @default("")
+  username          String   @default("")
+  /// Password gateway TTE, disegel AES-256-GCM sebelum disimpan.
+  passwordSealed    String?  @db.Text
+  signerName        String   @default("")
+  signerPosition    String   @default("Kepala Dinas")
+  signerInstitution String   @default("Dinas Komunikasi dan Informatika Kabupaten Ciamis")
+  /// Gambar tanda tangan (PNG/JPEG) yang dicetak pada blok tanda tangan.
+  signerImage       Bytes?   @db.MediumBlob
+  signerImageMime   String?
+  updatedById       String?
+  updatedByName     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }
 
 model LoginAttempt {

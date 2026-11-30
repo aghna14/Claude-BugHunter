@@ -164,6 +164,7 @@ export const NAV_SECTIONS = [
       { href: "/users", label: "Pengguna", icon: "users" },
       { href: "/settings", label: "Pengaturan", icon: "settings" },
       { href: "/settings/scanner", label: "Konfigurasi Pemindai", icon: "sliders" },
+      { href: "/settings/tte", label: "Konfigurasi TTE", icon: "signature" },
     ],
   },
 ];

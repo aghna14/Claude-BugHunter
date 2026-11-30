@@ -13,6 +13,7 @@ import {
   ChevronsUpDown,
   CircleHelp,
   Command,
+  FileSignature,
   FileText,
   Inbox,
   LayoutDashboard,
@@ -73,6 +74,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   users: Users,
   settings: Settings,
   sliders: SlidersHorizontal,
+  signature: FileSignature,
 };
 
 const notifTone: Record<string, string> = {
@@ -123,6 +125,7 @@ export function AppShell({
       if (user.role === "OPD" && (item.href === "/users" || item.href === "/opds")) return false;
       if (user.role !== "SUPER_ADMIN" && user.role !== "ADMIN" && item.href === "/users") return false;
       if (item.href === "/settings/scanner" && user.role !== "SUPER_ADMIN") return false;
+      if (item.href === "/settings/tte" && user.role !== "SUPER_ADMIN") return false;
       return true;
     }),
   }));

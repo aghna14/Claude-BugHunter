@@ -214,6 +214,12 @@ export default async function SettingsPage() {
               <Link href="/settings/scanner" className="btn-outline mt-3 flex w-full items-center justify-center gap-1.5">
                 Konfigurasi Pemindai <ArrowRight className="h-3.5 w-3.5" />
               </Link>
+              <p className="mt-4 text-[11px] leading-relaxed text-muted">
+                Atur gateway, kredensial, dan blok tanda tangan elektronik (TTE) untuk dokumen sertifikat.
+              </p>
+              <Link href="/settings/tte" className="btn-outline mt-3 flex w-full items-center justify-center gap-1.5">
+                <Fingerprint className="h-3.5 w-3.5" /> Konfigurasi TTE
+              </Link>
             </section>
           )}
 
