@@ -51,7 +51,7 @@ export const DEFAULT_SCANNER_CONFIG: ScannerConfig = {
   maxJsBundles: 15,
   maxProbes: 60,
   requestDelayMs: 120,
-  canaryHost: "sigap-canary.invalid",
+  canaryHost: "linmas-canary.invalid",
   enableLoginHardening: true,
   enableNuclei: false,
   nucleiBin: "nuclei",

@@ -16,7 +16,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
     try {
-      localStorage.setItem("sigap-theme", next ? "dark" : "light");
+      localStorage.setItem("linmas-theme", next ? "dark" : "light");
     } catch {}
   }
 

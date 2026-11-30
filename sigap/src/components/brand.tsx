@@ -42,7 +42,7 @@ export function Brand({
       <LogoMark className={compact ? "h-9 w-9" : "h-10 w-10"} />
       <div className="leading-tight">
         <div className="flex items-baseline gap-1.5">
-          <span className="text-[17px] font-bold tracking-tight text-fg">SIGAP</span>
+          <span className="text-[17px] font-bold tracking-tight text-fg">LINMAS</span>
           <span className="rounded bg-accent/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-accent">
             Ciamis
           </span>

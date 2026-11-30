@@ -126,7 +126,7 @@ export default async function TteSettingsPage({ searchParams }: { searchParams: 
                     name="username"
                     defaultValue={config?.username ?? ""}
                     className="input text-xs"
-                    placeholder="sigap"
+                    placeholder="linmas"
                     autoComplete="off"
                   />
                 </div>
@@ -280,10 +280,10 @@ export default async function TteSettingsPage({ searchParams }: { searchParams: 
                 <strong className="text-fg">1.</strong> Administrator membuka detail sertifikat dan memasukkan passphrase.
               </li>
               <li>
-                <strong className="text-fg">2.</strong> SIGAP membuat dokumen PDF lalu mengirimkannya ke gateway TTE.
+                <strong className="text-fg">2.</strong> LINMAS membuat dokumen PDF lalu mengirimkannya ke gateway TTE.
               </li>
               <li>
-                <strong className="text-fg">3.</strong> Gateway mengembalikan PDF bertanda tangan; SIGAP menyimpan byte dokumen,
+                <strong className="text-fg">3.</strong> Gateway mengembalikan PDF bertanda tangan; LINMAS menyimpan byte dokumen,
                 sidik jari SHA-256, dan identitas penanda tangan.
               </li>
               <li>

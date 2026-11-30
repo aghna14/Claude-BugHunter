@@ -43,7 +43,7 @@ export default async function CertificateDetailPage({ params }: { params: Promis
   const tteCheck = tteReadiness(await getTteConfig());
   const tteSigned = Boolean(cert.tteSignedAt);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const embed = `<a href="${appUrl}/verify/${cert.code}" target="_blank" rel="noopener">\n  <img src="${appUrl}/api/watermark/${cert.code}?format=png" width="260" alt="Terverifikasi SIGAP — Diskominfo Ciamis" />\n</a>`;
+  const embed = `<a href="${appUrl}/verify/${cert.code}" target="_blank" rel="noopener">\n  <img src="${appUrl}/api/watermark/${cert.code}?format=png" width="260" alt="Terverifikasi LINMAS — Diskominfo Ciamis" />\n</a>`;
   const qrUrl = `${appUrl}/verify/${cert.code}`;
 
   return (

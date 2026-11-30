@@ -1,8 +1,8 @@
-# SIGAP Ciamis
+# LINMAS Ciamis
 
 **Sistem Informasi Gerbang Aplikasi & Pengamanan** — portal manajemen kerentanan dan keamanan aplikasi untuk Dinas Komunikasi dan Informatika Kabupaten Ciamis.
 
-SIGAP dipakai untuk menginventarisasi aplikasi perangkat daerah (OPD), mencatat temuan kerentanan, menjalankan asesmen keamanan, menerbitkan sertifikat, dan menyediakan **watermark resmi** yang dapat dipasang di website OPD serta diverifikasi publik lewat QR.
+LINMAS dipakai untuk menginventarisasi aplikasi perangkat daerah (OPD), mencatat temuan kerentanan, menjalankan asesmen keamanan, menerbitkan sertifikat, dan menyediakan **watermark resmi** yang dapat dipasang di website OPD serta diverifikasi publik lewat QR.
 
 ---
 
@@ -18,7 +18,7 @@ SIGAP dipakai untuk menginventarisasi aplikasi perangkat daerah (OPD), mencatat 
 | **Asesmen** | Penjadwalan asesmen (pentest / VA / code review), skor risiko, ringkasan hasil, temuan per asesmen |
 | **Sertifikat & Watermark** | Sertifikat 12 bulan, watermark SVG/PNG dengan QR verifikasi, kode embed siap tempel, pencabutan sertifikat |
 | **Verifikasi Publik** | Halaman `/verify/[kode]` tanpa login, penghitung verifikasi otomatis |
-| **Laporan PDF** | Rekap kerentanan (berfilter), laporan per temuan, laporan per aplikasi, inventaris aplikasi, rekap sertifikat — semua berkop SIGAP |
+| **Laporan PDF** | Rekap kerentanan (berfilter), laporan per temuan, laporan per aplikasi, inventaris aplikasi, rekap sertifikat — semua berkop LINMAS |
 | **Perangkat Daerah** | CRUD OPD dengan statistik aplikasi, cakupan sertifikasi, dan kontak |
 | **Pengguna** | CRUD pengguna, reset password, aktif/nonaktif, pembatasan peran |
 | **Pengaturan** | Profil, ganti password, tema gelap/terang, ringkasan akun & sistem |
@@ -60,7 +60,7 @@ Buat file `.env` di root proyek:
 DATABASE_URL="mysql://root:drizzle123@localhost:3306/sigap_ciamis"
 SESSION_SECRET="ganti-dengan-string-acak-panjang"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
-NEXT_PUBLIC_APP_NAME="SIGAP Ciamis"
+NEXT_PUBLIC_APP_NAME="LINMAS Ciamis"
 ```
 
 ### 3. Siapkan basis data
@@ -140,7 +140,7 @@ proxy.ts               Proteksi rute berbasis sesi
 
 ```html
 <a href="http://localhost:3000/verify/SIGAP-2026-0001" target="_blank" rel="noopener">
-  <img src="http://localhost:3000/api/watermark/SIGAP-2026-0001?format=png" width="260" alt="Terverifikasi SIGAP" />
+  <img src="http://localhost:3000/api/watermark/SIGAP-2026-0001?format=png" width="260" alt="Terverifikasi LINMAS" />
 </a>
 ```
 

@@ -16,7 +16,7 @@ function key(): Buffer {
   return crypto
     .createHash("sha256")
     .update(Buffer.from(getSessionSecret()))
-    .update("sigap-scan-identity-v1")
+    .update("linmas-scan-identity-v1")
     .digest();
 }
 

@@ -128,7 +128,7 @@ function Header({ title, subtitle, meta = [] }: { title: string; subtitle?: stri
         <View style={s.brandRow}>
           <View style={s.logo} />
           <View>
-            <Text style={s.brandName}>SIGAP CIAMIS</Text>
+            <Text style={s.brandName}>LINMAS CIAMIS</Text>
             <Text style={s.brandSub}>DINAS KOMUNIKASI DAN INFORMATIKA</Text>
           </View>
         </View>
@@ -150,7 +150,7 @@ function Header({ title, subtitle, meta = [] }: { title: string; subtitle?: stri
 function Footer({ label }: { label: string }) {
   return (
     <View style={s.footer} fixed>
-      <Text style={s.footerText}>{label} · SIGAP — Sistem Informasi Gerbang Aplikasi &amp; Pengamanan</Text>
+      <Text style={s.footerText}>{label} · LINMAS — Sistem Informasi Gerbang Aplikasi &amp; Pengamanan</Text>
       <Text
         style={s.footerText}
         render={({ pageNumber, totalPages }) => `Halaman ${pageNumber} dari ${totalPages}`}
@@ -207,7 +207,7 @@ export function VulnerabilityReportDoc({ vuln }: { vuln: PdfVuln }) {
       title={`Laporan Temuan ${vuln.code}`}
       author="Diskominfo Kabupaten Ciamis"
       subject={vuln.title}
-      creator="SIGAP Ciamis"
+      creator="LINMAS Ciamis"
     >
       <Page size="A4" style={s.page}>
         <Header
@@ -267,7 +267,7 @@ export function VulnerabilityReportDoc({ vuln }: { vuln: PdfVuln }) {
 
         <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 }}>
           <Text style={{ fontSize: 7, color: C.muted, lineHeight: 1.5 }}>
-            Dokumen ini dihasilkan otomatis oleh SIGAP Ciamis. Temuan bersifat terbatas dan hanya boleh digunakan untuk
+            Dokumen ini dihasilkan otomatis oleh LINMAS Ciamis. Temuan bersifat terbatas dan hanya boleh digunakan untuk
             perbaikan keamanan aplikasi. Pelaporan temuan kepada pihak ketiga harus memperoleh persetujuan Diskominfo.
           </Text>
         </View>
@@ -290,12 +290,12 @@ export function VulnerabilitiesReportDoc({
   summary: { total: number; critical: number; high: number; open: number };
 }) {
   return (
-    <Document title="Rekapitulasi Kerentanan" author="Diskominfo Kabupaten Ciamis" creator="SIGAP Ciamis">
+    <Document title="Rekapitulasi Kerentanan" author="Diskominfo Kabupaten Ciamis" creator="LINMAS Ciamis">
       <Page size="A4" orientation="landscape" style={s.page}>
         <Header
           title="Rekapitulasi Kerentanan Aplikasi OPD"
           subtitle={filters.map((f) => `${f.label}: ${f.value}`).join("  ·  ") || "Seluruh temuan tercatat"}
-          meta={[`Dicetak: ${formatDate(new Date())}`, "SIGAP Ciamis"]}
+          meta={[`Dicetak: ${formatDate(new Date())}`, "LINMAS Ciamis"]}
         />
         <View style={{ flexDirection: "row", marginBottom: 12 }}>
           <View style={s.statBox}>
@@ -411,7 +411,7 @@ export function ApplicationReportDoc({ app }: { app: PdfApp }) {
       title={`Laporan Keamanan ${app.name}`}
       author="Diskominfo Kabupaten Ciamis"
       subject={`Asesmen keamanan aplikasi ${app.name}`}
-      creator="SIGAP Ciamis"
+      creator="LINMAS Ciamis"
     >
       <Page size="A4" style={s.page}>
         <Header
@@ -577,12 +577,12 @@ export type PdfAppRow = {
 
 export function ApplicationsInventoryDoc({ items, summary }: { items: PdfAppRow[]; summary: Record<string, number> }) {
   return (
-    <Document title="Inventaris Aplikasi OPD" author="Diskominfo Kabupaten Ciamis" creator="SIGAP Ciamis">
+    <Document title="Inventaris Aplikasi OPD" author="Diskominfo Kabupaten Ciamis" creator="LINMAS Ciamis">
       <Page size="A4" orientation="landscape" style={s.page}>
         <Header
           title="Inventaris Aplikasi Perangkat Daerah"
           subtitle={`${items.length} aplikasi terdaftar · ${summary.certified} tersertifikasi`}
-          meta={[`Dicetak: ${formatDate(new Date())}`, "SIGAP Ciamis"]}
+          meta={[`Dicetak: ${formatDate(new Date())}`, "LINMAS Ciamis"]}
         />
         <View style={{ flexDirection: "row", marginBottom: 12 }}>
           {[
@@ -646,12 +646,12 @@ export type PdfCertRow = {
 
 export function CertificatesReportDoc({ items, summary }: { items: PdfCertRow[]; summary: Record<string, number> }) {
   return (
-    <Document title="Rekapitulasi Sertifikat Keamanan" author="Diskominfo Kabupaten Ciamis" creator="SIGAP Ciamis">
+    <Document title="Rekapitulasi Sertifikat Keamanan" author="Diskominfo Kabupaten Ciamis" creator="LINMAS Ciamis">
       <Page size="A4" style={s.page}>
         <Header
           title="Rekapitulasi Sertifikat Keamanan"
           subtitle="Sertifikasi aplikasi perangkat daerah Kabupaten Ciamis"
-          meta={[`Dicetak: ${formatDate(new Date())}`, "SIGAP Ciamis"]}
+          meta={[`Dicetak: ${formatDate(new Date())}`, "LINMAS Ciamis"]}
         />
         <View style={{ flexDirection: "row", marginBottom: 12 }}>
           {[
@@ -751,7 +751,7 @@ export function ScanReportDoc({ job }: { job: PdfScanJob }) {
       title={`Laporan Pemindaian ${job.code}`}
       author="Diskominfo Kabupaten Ciamis"
       subject={`Pemindaian keamanan ${job.application.name}`}
-      creator="SIGAP Ciamis"
+      creator="LINMAS Ciamis"
     >
       <Page size="A4" style={s.page}>
         <Header
@@ -837,7 +837,7 @@ export function ScanReportDoc({ job }: { job: PdfScanJob }) {
         <View style={[s.callout, { borderLeftColor: C.warn }]}>
           <Text style={[s.calloutTitle, { color: C.warn }]}>Catatan Metodologi</Text>
           <Text style={s.para}>
-            Pemindaian ini menggabungkan cek pasif deterministik bawaan SIGAP
+            Pemindaian ini menggabungkan cek pasif deterministik bawaan LINMAS
             {job.engine.includes("claude-bughunter") ? " dengan pemetaan permukaan serangan Claude-BugHunter" : ""}. Temuan
             ber-severity Informasi
             {candidates > 0 ? ` (${candidates} baris)` : ""} merupakan kandidat yang belum dikonfirmasi dan harus diverifikasi
@@ -884,13 +884,13 @@ export function ExternalScansReportDoc({
     <Document
       title="Rekapitulasi Pemindaian Eksternal"
       author="Diskominfo Kabupaten Ciamis"
-      creator="SIGAP Ciamis"
+      creator="LINMAS Ciamis"
     >
       <Page size="A4" orientation="landscape" style={s.page}>
         <Header
           title="Rekapitulasi Pemindaian Pihak Ketiga"
           subtitle={filters.map((f) => `${f.label}: ${f.value}`).join("  ·  ") || "Seluruh hasil pemindaian eksternal"}
-          meta={[`Dicetak: ${formatDate(new Date())}`, "SIGAP Ciamis"]}
+          meta={[`Dicetak: ${formatDate(new Date())}`, "LINMAS Ciamis"]}
         />
         <View style={{ flexDirection: "row", marginBottom: 12 }}>
           {[
@@ -945,7 +945,7 @@ export function ExternalScansReportDoc({
 
         <Text style={{ fontSize: 7, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>
           Rekapitulasi ini merangkum hasil pemindaian yang diunggah dari alat pihak ketiga (Acunetix, Nessus, Burp, ZAP,
-          dan sejenisnya). Berkas asli dapat diunduh dari SIGAP dan, untuk berkas PDF, digabungkan ke laporan PDF aplikasi
+          dan sejenisnya). Berkas asli dapat diunduh dari LINMAS dan, untuk berkas PDF, digabungkan ke laporan PDF aplikasi
           terkait.
         </Text>
 

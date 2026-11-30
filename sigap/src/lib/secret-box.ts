@@ -11,7 +11,7 @@ import { getSessionSecret } from "@/lib/session";
  * dikelola; mengganti SESSION_SECRET otomatis membuat rahasia lama tidak bisa
  * dibuka lagi (nilai akan diminta ulang di halaman pengaturan).
  */
-const CONTEXT = "sigap:secret-box:v1";
+const CONTEXT = "linmas:secret-box:v1";
 
 function key(): Buffer {
   return createHash("sha256").update(getSessionSecret()).update(CONTEXT).digest();

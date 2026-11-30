@@ -68,7 +68,7 @@ export default async function SettingsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Pengaturan"
-        description="Kelola profil, keamanan akun, dan preferensi tampilan SIGAP."
+        description="Kelola profil, keamanan akun, dan preferensi tampilan LINMAS."
         breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Pengaturan" }]}
       />
 
@@ -225,7 +225,7 @@ export default async function SettingsPage() {
 
           <section className="card p-5">
             <h2 className="mb-1 text-sm font-semibold">Ringkasan Akun</h2>
-            <p className="text-[11px] text-muted">Data keanggotaan Anda pada SIGAP.</p>
+            <p className="text-[11px] text-muted">Data keanggotaan Anda pada LINMAS.</p>
             <dl className="mt-4 space-y-3 text-xs">
               {[
                 { label: "Peran", value: ROLE_META[user.role]?.label ?? user.role },
@@ -263,7 +263,7 @@ export default async function SettingsPage() {
               <ThemeToggle className="border border-line" />
             </div>
             <p className="text-[11px] leading-relaxed text-muted">
-              SIGAP mendukung mode gelap dan terang. Preferensi disimpan pada perangkat ini.
+              LINMAS mendukung mode gelap dan terang. Preferensi disimpan pada perangkat ini.
             </p>
             <div className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-surface-2/50 px-3 py-2.5 text-[11px] text-muted">
               <Moon className="h-3.5 w-3.5" /> Klik ikon untuk berganti tema.
@@ -293,7 +293,7 @@ export default async function SettingsPage() {
             </h2>
             <dl className="space-y-2 text-[11px]">
               {[
-                { label: "Aplikasi", value: "SIGAP Ciamis v1.0", icon: BadgeCheck },
+                { label: "Aplikasi", value: "LINMAS Ciamis v1.0", icon: BadgeCheck },
                 { label: "Basis data", value: "MySQL · Prisma ORM", icon: Database },
                 { label: "Lingkungan", value: process.env.NODE_ENV === "production" ? "Produksi" : "Pengembangan", icon: Server },
                 { label: "Penyedia", value: "Diskominfo Kab. Ciamis", icon: Building2 },

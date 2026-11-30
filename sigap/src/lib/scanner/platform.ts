@@ -8,7 +8,7 @@ import type { ScannerConfig } from "./config";
 /**
  * Platform / .well-known recon.
  *
- * Mirrors engine/recon.py::platform_recon, but every probe goes through SIGAP's
+ * Mirrors engine/recon.py::platform_recon, but every probe goes through LINMAS's
  * SSRF-guarded `safeGet`. Only concrete, defensible disclosures become findings:
  *   - Firebase bootstrap config (project/bucket/database identifiers)
  *   - OAuth/OIDC discovery documents that advertise dynamic client registration

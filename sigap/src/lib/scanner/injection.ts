@@ -210,11 +210,11 @@ export async function runInjectionChecks({
     const probes: Probe[] = [
       { kind: "sqli", payload: `${t.baseValue}'`, label: "quote" },
       { kind: "sqli", payload: `${t.baseValue}"`, label: "double-quote" },
-      { kind: "xss", payload: `<script>sigap${rand}()</script>`, label: "script" },
+      { kind: "xss", payload: `<script>linmas${rand}()</script>`, label: "script" },
       { kind: "lfi", payload: "../../../../../../etc/passwd", label: "etc-passwd" },
       { kind: "lfi", payload: "../../../../../../windows/win.ini", label: "win-ini" },
-      { kind: "cmdi", payload: `${t.baseValue};echo SIGAPCMD${rand}`, label: "echo-semicolon" },
-      { kind: "cmdi", payload: `${t.baseValue}|echo SIGAPCMD${rand}`, label: "echo-pipe" },
+      { kind: "cmdi", payload: `${t.baseValue};echo LINMASCMD${rand}`, label: "echo-semicolon" },
+      { kind: "cmdi", payload: `${t.baseValue}|echo LINMASCMD${rand}`, label: "echo-pipe" },
       { kind: "ssrf", payload: "http://169.254.169.254/latest/meta-data/", label: "aws-metadata" },
       { kind: "ssrf", payload: "http://127.0.0.1:22/", label: "local-ssh" },
     ];
@@ -293,7 +293,7 @@ export async function runInjectionChecks({
           break;
         }
       } else if (probe.kind === "cmdi") {
-        const marker = `SIGAPCMD${rand}`;
+        const marker = `LINMASCMD${rand}`;
         if (res.body.includes(marker)) {
           findings.push(
             makeFinding({

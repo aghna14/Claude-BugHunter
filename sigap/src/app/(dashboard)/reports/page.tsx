@@ -167,7 +167,7 @@ export default async function ReportsPage() {
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold">Laporan Siap Unduh</h2>
-                <p className="text-xs text-muted">Dokumen PDF resmi dengan kop SIGAP Ciamis.</p>
+                <p className="text-xs text-muted">Dokumen PDF resmi dengan kop LINMAS Ciamis.</p>
               </div>
               <span className="chip">
                 <Sparkles className="h-3 w-3" /> PDF resmi

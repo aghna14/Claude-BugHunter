@@ -908,11 +908,11 @@ export default async function ApplicationDetailPage({
                   </p>
                   <pre className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[10px] leading-relaxed text-muted">
 {`<a href="${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/verify/${app.certificate.code}" target="_blank">
-  <img src="${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/api/watermark/${app.certificate.code}?format=png" width="240" alt="Terverifikasi SIGAP" />
+  <img src="${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/api/watermark/${app.certificate.code}?format=png" width="240" alt="Terverifikasi LINMAS" />
 </a>`}
                   </pre>
                   <div className="mt-2 flex gap-2">
-                    <CopyButton text={`<a href="${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/verify/${app.certificate.code}" target="_blank"><img src="${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/api/watermark/${app.certificate.code}?format=png" width="240" alt="Terverifikasi SIGAP" /></a>`} label="Salin embed" />
+                    <CopyButton text={`<a href="${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/verify/${app.certificate.code}" target="_blank"><img src="${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/api/watermark/${app.certificate.code}?format=png" width="240" alt="Terverifikasi LINMAS" /></a>`} label="Salin embed" />
                     <a href={`/api/watermark/${app.certificate.code}?format=png&download=1`} className="btn-outline btn-sm">
                       <Award className="h-3.5 w-3.5" /> Unduh
                     </a>

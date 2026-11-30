@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-cbh-bridge.py — thin bridge that lets SIGAP call Claude-BugHunter's deterministic
+cbh-bridge.py — thin bridge that lets LINMAS call Claude-BugHunter's deterministic
 SPA recon (engine/recon.py) and receive machine-readable JSON.
 
 Usage:
     python cbh-bridge.py <target-url> [out.json]
 
 Environment:
-    CBH_REPO   path to the Claude-BugHunter clone (defaults to the parent of sigap/)
+    CBH_REPO   path to the Claude-BugHunter clone (defaults to the parent of the app directory)
 
 The bridge imports recon.py from the clone, runs spa_recon() with logging silenced,
 and writes {items, out_of_scope, count} to the output file (or stdout).
@@ -41,8 +41,8 @@ def main() -> int:
         return fail(2, f"URL tidak valid: {url}")
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    sigap_root = os.path.dirname(script_dir)
-    repo = os.environ.get("CBH_REPO") or os.path.dirname(sigap_root)
+    app_root = os.path.dirname(script_dir)
+    repo = os.environ.get("CBH_REPO") or os.path.dirname(app_root)
     engine_dir = os.path.join(repo, "engine")
     if not os.path.isfile(os.path.join(engine_dir, "recon.py")):
         return fail(3, f"engine/recon.py tidak ditemukan di {engine_dir}")
@@ -56,7 +56,7 @@ def main() -> int:
 
     host = parsed.hostname
     try:
-        scope = Scope(in_scope=[host, "*." + host], seeds=[url], name="sigap-scan")
+        scope = Scope(in_scope=[host, "*." + host], seeds=[url], name="linmas-scan")
         items, out_of_scope = recon.spa_recon(scope, log=lambda *a, **k: None)
     except Exception as exc:  # pragma: no cover - network dependent
         return fail(4, f"recon gagal: {exc}")

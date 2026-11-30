@@ -50,7 +50,7 @@ export async function buildCertificatePdf(
 
   const description =
     cert.application.description?.trim() ||
-    `Sistem Elektronik milik ${cert.application.opd.name} yang terdaftar dan dinilai keamanannya melalui SIGAP Kabupaten Ciamis.`;
+    `Sistem Elektronik milik ${cert.application.opd.name} yang terdaftar dan dinilai keamanannya melalui LINMAS Kabupaten Ciamis.`;
 
   const buffer = await renderToBuffer(
     <CertificateDoc

@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 const base = process.env.SMOKE_BASE ?? "http://localhost:3000";
 const timeout = () => AbortSignal.timeout(120_000);
 
-const secret = new TextEncoder().encode(process.env.SESSION_SECRET ?? "sigap-dev-secret");
+const secret = new TextEncoder().encode(process.env.SESSION_SECRET ?? "linmas-dev-secret");
 const admin = await prisma.user.findFirst({ where: { role: "SUPER_ADMIN" } });
 if (!admin) throw new Error("no admin user");
 
@@ -15,7 +15,7 @@ const token = await new SignJWT({ uid: admin.id, tv: admin.tokenVersion })
   .setIssuedAt()
   .setExpirationTime("7d")
   .sign(secret);
-const cookie = `sigap_session=${token}`;
+const cookie = `linmas_session=${token}`;
 
 const app = await prisma.application.findFirst({ where: { url: { not: null } } });
 const vuln = await prisma.vulnerability.findFirst();

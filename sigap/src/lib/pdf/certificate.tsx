@@ -260,7 +260,7 @@ export function CertificateDoc(props: CertificatePdfProps) {
           </Text>
           <Text style={s.noteMeta}>
             {props.code} · diterbitkan {formatDate(props.issuedAt, "d MMMM yyyy")} · berlaku hingga{" "}
-            {formatDate(props.expiresAt, "d MMMM yyyy")} · SIGAP Ciamis
+            {formatDate(props.expiresAt, "d MMMM yyyy")} · LINMAS Ciamis
           </Text>
         </View>
       </Page>

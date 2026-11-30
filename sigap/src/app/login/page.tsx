@@ -40,7 +40,7 @@ export default async function LoginPage() {
           <LogoMark className="h-11 w-11" />
           <div className="leading-tight">
             <div className="flex items-baseline gap-2">
-              <span className="text-xl font-bold tracking-tight text-white">SIGAP</span>
+              <span className="text-xl font-bold tracking-tight text-white">LINMAS</span>
               <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-indigo-200">
                 Ciamis
               </span>
@@ -109,7 +109,7 @@ export default async function LoginPage() {
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <LogoMark className="h-10 w-10" />
             <div>
-              <p className="text-lg font-bold tracking-tight">SIGAP Ciamis</p>
+              <p className="text-lg font-bold tracking-tight">LINMAS Ciamis</p>
               <p className="text-[10px] uppercase tracking-[0.16em] text-muted">Keamanan Aplikasi OPD</p>
             </div>
           </div>

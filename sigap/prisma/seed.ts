@@ -293,8 +293,8 @@ async function main() {
       if (a.status === "CERTIFIED") {
         await prisma.certificate.create({
           data: {
-            code: `SIGAP-2026-${String(i + 1).padStart(4, "0")}`,
-            watermarkKey: `sigap_${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`,
+            code: `LINMAS-2026-${String(i + 1).padStart(4, "0")}`,
+            watermarkKey: `linmas_${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`,
             status: "ACTIVE",
             issuedAt: daysAgo(Math.max(1, a.submitted - 20)),
             expiresAt: daysAhead(365 - (i * 5)),
@@ -348,7 +348,7 @@ async function main() {
 
   console.log("Membuat log aktivitas & notifikasi...");
   const activities = [
-    { action: "Sertifikat diterbitkan", detail: "Sertifikat SIGAP-2026-0007 diterbitkan untuk SILAPAR", icon: "award" },
+    { action: "Sertifikat diterbitkan", detail: "Sertifikat LINMAS-2026-0007 diterbitkan untuk SILAPAR", icon: "award" },
     { action: "Pengajuan baru", detail: "Dinas Pemadam Kebakaran mengajukan SIAGA DAMKAR", icon: "file-plus" },
     { action: "Asesmen selesai", detail: "Asesmen keamanan SPMB Online selesai dengan skor risiko 52", icon: "shield-check" },
     { action: "Kerentanan kritis ditemukan", detail: "SQL Injection pada SIBANSOS memerlukan perbaikan segera", icon: "alert-triangle" },

@@ -1,8 +1,8 @@
 {
-  "name": "sigap-ciamis",
+  "name": "linmas-ciamis",
   "version": "1.0.0",
   "private": true,
-  "description": "SIGAP - Sistem Informasi Gerbang Aplikasi & Pengamanan Diskominfo Kabupaten Ciamis",
+  "description": "LINMAS - Sistem Informasi Gerbang Aplikasi & Pengamanan Diskominfo Kabupaten Ciamis",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

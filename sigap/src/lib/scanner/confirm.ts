@@ -110,7 +110,7 @@ export async function runRedirectChecks(args: {
   }
 
   const canary = config.canaryHost.toLowerCase();
-  const canaryUrl = `https://${canary}/sigap-redirect-probe`;
+  const canaryUrl = `https://${canary}/linmas-redirect-probe`;
   const findings: Finding[] = [];
   let tested = 0;
 

@@ -432,7 +432,7 @@ model ScannerConfig {
   maxJsBundles         Int      @default(15)
   maxProbes            Int      @default(60)
   requestDelayMs       Int      @default(120)
-  canaryHost           String   @default("sigap-canary.invalid")
+  canaryHost           String   @default("linmas-canary.invalid")
   // Passive login-page hardening hints (read-only; never attempts a login).
   enableLoginHardening Boolean  @default(true)
   // Phase 1: Nuclei template engine (opt-in; no-op when the binary is absent).

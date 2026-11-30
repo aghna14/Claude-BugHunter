@@ -146,7 +146,7 @@ export default async function UsersPage({
     <div className="space-y-5">
       <PageHeader
         title="Manajemen Pengguna"
-        description="Kelola akses pengguna SIGAP: administrator, auditor keamanan, dan operator perangkat daerah."
+        description="Kelola akses pengguna LINMAS: administrator, auditor keamanan, dan operator perangkat daerah."
         breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Pengguna" }]}
         actions={
           <div className="flex items-center gap-2">

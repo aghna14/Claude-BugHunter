@@ -102,7 +102,7 @@ export function RegisterForm({ opds }: { opds: OpdOption[] }) {
           rows={3}
           maxLength={1000}
           className="input resize-y"
-          placeholder="Jelaskan singkat kebutuhan Anda mengakses SIGAP."
+          placeholder="Jelaskan singkat kebutuhan Anda mengakses LINMAS."
         />
       </div>
 

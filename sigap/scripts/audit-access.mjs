@@ -3,7 +3,7 @@ import { SignJWT } from "jose";
 
 const prisma = new PrismaClient();
 const base = "http://localhost:3000";
-const secret = new TextEncoder().encode(process.env.SESSION_SECRET ?? "sigap-dev-secret");
+const secret = new TextEncoder().encode(process.env.SESSION_SECRET ?? "linmas-dev-secret");
 
 async function token(uid) {
   return new SignJWT({ uid }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(secret);
@@ -26,9 +26,9 @@ const otherCert = await prisma.certificate.findFirst({
 // disdik's own app (should be allowed)
 const ownApp = await prisma.application.findFirst({ where: { opdId: disdik.opdId } });
 
-const disdikCookie = `sigap_session=${await token(disdik.id)}`;
-const adminCookie = `sigap_session=${await token(admin.id)}`;
-const badCookie = "sigap_session=" + (await token(admin.id)).slice(0, -2) + "xx";
+const disdikCookie = `linmas_session=${await token(disdik.id)}`;
+const adminCookie = `linmas_session=${await token(admin.id)}`;
+const badCookie = "linmas_session=" + (await token(admin.id)).slice(0, -2) + "xx";
 
 const SEC_HEADERS = ["content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy", "strict-transport-security", "permissions-policy", "x-powered-by", "set-cookie"];
 

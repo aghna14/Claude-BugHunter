@@ -122,7 +122,7 @@ export type SafeResponse = {
   setCookies: string[];
 };
 
-const DEFAULT_UA = "SIGAP-SecurityScanner/1.0 (+Diskominfo Ciamis; authorized assessment)";
+const DEFAULT_UA = "LINMAS-SecurityScanner/1.0 (+Diskominfo Ciamis; authorized assessment)";
 
 /**
  * Fetch with manual, re-validated redirects and a response-size cap. Each hop is

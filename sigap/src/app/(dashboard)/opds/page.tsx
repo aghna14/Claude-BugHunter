@@ -139,7 +139,7 @@ export default async function OpdsPage({
           admin ? (
             <Modal
               title="Tambah perangkat daerah"
-              description="Daftarkan instansi baru pada sistem SIGAP."
+              description="Daftarkan instansi baru pada sistem LINMAS."
               width="max-w-xl"
               trigger={
                 <button className="btn-primary">

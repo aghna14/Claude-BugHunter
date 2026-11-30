@@ -73,7 +73,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   await recordLoginAttempt(identifier, ip, true);
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await prisma.activityLog.create({
-    data: { action: "Login", detail: `${user.name} masuk ke portal SIGAP`, userId: user.id, icon: "log-in", entity: "auth" },
+    data: { action: "Login", detail: `${user.name} masuk ke portal LINMAS`, userId: user.id, icon: "log-in", entity: "auth" },
   });
 
   await createSession(user.id, user.tokenVersion);

@@ -414,7 +414,7 @@ async function analyseTls(target: string, log: (m: string) => void): Promise<Fin
 
 async function analyseSensitiveFiles(ctx: CheckContext): Promise<Finding[]> {
   const out: Finding[] = [];
-  const baseline = await safeGet(appendPath(ctx.target, `/__sigap_probe_${Date.now()}`), { timeoutMs: 8000, maxBytes: 4096 });
+  const baseline = await safeGet(appendPath(ctx.target, `/__linmas_probe_${Date.now()}`), { timeoutMs: 8000, maxBytes: 4096 });
   const spaCatchAll = baseline.status === 200 && (baseline.headers["content-type"] ?? "").includes("html");
   if (spaCatchAll) ctx.log("Target mengembalikan 200 untuk semua path (SPA catch-all) — verifikasi berkas sensitif memakai signature konten.");
 
@@ -451,7 +451,7 @@ async function analyseSensitiveFiles(ctx: CheckContext): Promise<Finding[]> {
 }
 
 async function analyseCors(ctx: CheckContext): Promise<Finding[]> {
-  const evil = "https://sigap-cors-probe.example";
+  const evil = "https://linmas-cors-probe.example";
   try {
     const res = await safeGet(ctx.target, { timeoutMs: 10000, headers: { origin: evil } });
     const acao = res.headers["access-control-allow-origin"];
@@ -510,7 +510,7 @@ async function analyseErrorLeakage(ctx: CheckContext): Promise<Finding[]> {
   ];
   for (const p of payloads) {
     try {
-      const res = await safeGet(`${ctx.target}${ctx.target.includes("?") ? "&" : "?"}sigap_probe=${encodeURIComponent(p)}`, {
+      const res = await safeGet(`${ctx.target}${ctx.target.includes("?") ? "&" : "?"}linmas_probe=${encodeURIComponent(p)}`, {
         timeoutMs: 10000,
         maxBytes: 256 * 1024,
       });

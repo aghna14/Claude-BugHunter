@@ -20,8 +20,8 @@ export async function issueCertificate(formData: FormData) {
 
   const year = new Date().getFullYear();
   const seq = (await prisma.certificate.count()) + 1;
-  const code = `SIGAP-${year}-${String(seq).padStart(4, "0")}`;
-  const watermarkKey = `sigap_${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`;
+  const code = `LINMAS-${year}-${String(seq).padStart(4, "0")}`;
+  const watermarkKey = `linmas_${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`;
   const expiresAt = new Date(Date.now() + 365 * 86400000);
 
   const cert = await prisma.certificate.create({

@@ -4,10 +4,10 @@
  * built-ins) so both runtimes can import it.
  */
 
-export const SESSION_COOKIE = "sigap_session";
+export const SESSION_COOKIE = "linmas_session";
 
 /** Only ever used outside production; production requires a real secret. */
-const DEV_FALLBACK = "sigap-dev-secret";
+const DEV_FALLBACK = "linmas-dev-secret";
 
 /**
  * Returns the HMAC key used to sign/verify session tokens.

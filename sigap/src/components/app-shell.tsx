@@ -143,7 +143,7 @@ export function AppShell({
           <LogoMark className="h-9 w-9" />
           <div className="leading-tight">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[16px] font-bold tracking-tight text-white">SIGAP</span>
+              <span className="text-[16px] font-bold tracking-tight text-white">LINMAS</span>
               <span className="rounded bg-white/10 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-widest text-indigo-200">
                 Ciamis
               </span>
@@ -219,7 +219,7 @@ export function AppShell({
             </span>
             Semua sistem normal
           </div>
-          <p className="mt-1 text-[9px] uppercase tracking-wider text-white/30">Monitoring aktif · SIGAP v1.0</p>
+          <p className="mt-1 text-[9px] uppercase tracking-wider text-white/30">Monitoring aktif · LINMAS v1.0</p>
         </div>
       </div>
     </div>

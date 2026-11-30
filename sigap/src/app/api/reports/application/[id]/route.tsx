@@ -40,7 +40,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (user.role === "OPD" && app.opdId !== user.opdId) return new Response("Forbidden", { status: 403 });
 
   // Attach the original PDF reports so the generated document carries them
-  // after the SIGAP summary. Non-PDF uploads stay downloadable from the app.
+  // after the LINMAS summary. Non-PDF uploads stay downloadable from the app.
   const attachments: PdfAttachment[] = app.externalScans
     .filter((e) => e.mimeType === "application/pdf")
     .map((e) => ({

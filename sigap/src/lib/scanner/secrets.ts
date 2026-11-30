@@ -10,7 +10,7 @@ import { fingerprintOf } from "./checks";
  *
  * Ports the 48-pattern catalog from Claude-BugHunter's
  * skills/offensive-osint/scripts/secret_scan.py into TypeScript. The HTML and
- * same-origin JavaScript bundles are fetched through SIGAP's SSRF-guarded
+ * same-origin JavaScript bundles are fetched through LINMAS's SSRF-guarded
  * `safeGet`, so every hop is IP-checked. Values are ALWAYS redacted before they
  * reach the database, the UI or a report.
  *

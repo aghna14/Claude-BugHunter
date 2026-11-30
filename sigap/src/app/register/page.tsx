@@ -30,7 +30,7 @@ export default async function RegisterPage() {
           <Link href="/login" className="flex items-center gap-2.5">
             <LogoMark className="h-10 w-10" />
             <div className="leading-tight">
-              <p className="text-base font-bold tracking-tight">SIGAP Ciamis</p>
+              <p className="text-base font-bold tracking-tight">LINMAS Ciamis</p>
               <p className="text-[10px] uppercase tracking-[0.16em] text-muted">Pendaftaran Operator OPD</p>
             </div>
           </Link>

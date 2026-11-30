@@ -67,7 +67,7 @@ export async function runHeadlessChecks({
     }
     const context = await browser.newContext({
       ignoreHTTPSErrors: true,
-      userAgent: "SIGAP-SecurityScanner/1.0 (authorized assessment)",
+      userAgent: "LINMAS-SecurityScanner/1.0 (authorized assessment)",
       ...(headers ? { extraHTTPHeaders: headers } : {}),
     });
     const page = await context.newPage();
@@ -83,7 +83,7 @@ export async function runHeadlessChecks({
         tested++;
 
         const rand = Math.random().toString(36).slice(2, 8);
-        const marker = `sigapxss${rand}`;
+        const marker = `linmasxss${rand}`;
         const payload = `"><img src=x onerror=alert('${marker}')>`;
         let url: URL;
         try {

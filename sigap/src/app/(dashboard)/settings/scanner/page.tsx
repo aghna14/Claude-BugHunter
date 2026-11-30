@@ -430,7 +430,7 @@ export default async function ScannerSettingsPage({ searchParams }: { searchPara
                   name="canaryHost"
                   defaultValue={config.canaryHost}
                   className="input font-mono text-xs"
-                  placeholder="sigap-canary.invalid"
+                  placeholder="linmas-canary.invalid"
                 />
                 <p className="mt-1 text-[10px] leading-relaxed text-muted">
                   Gunakan domain yang tidak pernah di-resolve (disarankan akhiran <code>.invalid</code>). Scanner hanya memeriksa
@@ -452,7 +452,7 @@ export default async function ScannerSettingsPage({ searchParams }: { searchPara
               <div>
                 <h2 className="text-sm font-semibold">Kembalikan ke nilai bawaan</h2>
                 <p className="mt-0.5 text-[11px] text-muted">
-                  Semua modul aman aktif, auth-replay nonaktif, canary <code>sigap-canary.invalid</code>.
+                  Semua modul aman aktif, auth-replay nonaktif, canary <code>linmas-canary.invalid</code>.
                 </p>
               </div>
               <button type="submit" className="btn-outline shrink-0">

@@ -124,7 +124,7 @@ export async function runCbhRecon(target: string, log: (msg: string) => void): P
     return empty;
   }
 
-  const outFile = path.join(os.tmpdir(), `sigap-cbh-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
+  const outFile = path.join(os.tmpdir(), `linmas-cbh-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
   log("Menjalankan recon Claude-BugHunter (engine/recon.py) ...");
 
   let result: { code: number; stdout: string; stderr: string };

@@ -9,7 +9,7 @@ import type { ScannerConfig } from "./config";
  * OpenAPI/Swagger discovery + unauthenticated auth-enforcement sweep.
  *
  * Mirrors engine/recon.py::openapi_recon + auth_enforcement_sweep, implemented
- * in Node so every request passes SIGAP's SSRF guard. Only GET operations are
+ * in Node so every request passes LINMAS's SSRF guard. Only GET operations are
  * probed, and only operations the spec itself declares as secured. A response
  * that reaches the handler/validation (200/201/202/204/422) without credentials
  * is a reproducible broken-function-level-authorization finding — not a guess.
@@ -160,7 +160,7 @@ export async function runOpenApiChecks(args: {
 
   const broken: { url: string; status: number; path: string }[] = [];
   let tested = 0;
-  const junk = "zzz-sigap-nonexistent-00000";
+  const junk = "zzz-linmas-nonexistent-00000";
 
   for (const op of secureGets.slice(0, Math.max(0, config.maxProbes))) {
     const url = buildProbeUrl(origin, op, junk);

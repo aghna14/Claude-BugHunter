@@ -51,7 +51,7 @@ export function LoginForm() {
             <label htmlFor="password" className="label">
               Password
             </label>
-            <a href="mailto:diskominfo@ciamiskab.go.id?subject=Reset%20Password%20SIGAP" className="mb-1.5 text-xs font-medium text-accent hover:underline">
+            <a href="mailto:diskominfo@ciamiskab.go.id?subject=Reset%20Password%20LINMAS" className="mb-1.5 text-xs font-medium text-accent hover:underline">
               Lupa password?
             </a>
           </div>

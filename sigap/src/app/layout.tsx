@@ -16,12 +16,12 @@ const mono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "SIGAP Ciamis — Portal Keamanan Aplikasi",
-    template: "%s · SIGAP Ciamis",
+    default: "LINMAS Ciamis — Portal Keamanan Aplikasi",
+    template: "%s · LINMAS Ciamis",
   },
   description:
     "Sistem Informasi Gerbang Aplikasi & Pengamanan — portal asesmen keamanan, manajemen kerentanan, dan sertifikasi aplikasi perangkat daerah Kabupaten Ciamis.",
-  applicationName: "SIGAP Ciamis",
+  applicationName: "LINMAS Ciamis",
   authors: [{ name: "Dinas Komunikasi dan Informatika Kabupaten Ciamis" }],
 };
 
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem("sigap-theme");if(t==="light"){document.documentElement.classList.remove("dark")}else{document.documentElement.classList.add("dark")}}catch(e){document.documentElement.classList.add("dark")}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem("linmas-theme");if(t==="light"){document.documentElement.classList.remove("dark")}else{document.documentElement.classList.add("dark")}}catch(e){document.documentElement.classList.add("dark")}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

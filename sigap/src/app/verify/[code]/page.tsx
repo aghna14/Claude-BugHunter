@@ -54,7 +54,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ code: s
           <Link href="/" className="flex items-center gap-2.5">
             <LogoMark className="h-9 w-9" />
             <div className="leading-tight">
-              <p className="text-sm font-bold tracking-tight text-white">SIGAP Ciamis</p>
+              <p className="text-sm font-bold tracking-tight text-white">LINMAS Ciamis</p>
               <p className="text-[9px] uppercase tracking-[0.16em] text-white/35">Verifikasi Sertifikat</p>
             </div>
           </Link>
@@ -164,7 +164,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ code: s
           <div className="mt-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 sm:flex-row">
             <p className="text-center text-[10px] leading-relaxed text-white/35 sm:text-left">
               Diterbitkan oleh Dinas Komunikasi dan Informatika
-              <br className="sm:hidden" /> Pemerintah Kabupaten Ciamis · SIGAP
+              <br className="sm:hidden" /> Pemerintah Kabupaten Ciamis · LINMAS
             </p>
             <a href="mailto:diskominfo@ciamiskab.go.id" className="text-[10px] font-medium text-indigo-300 hover:underline">
               Laporkan penyalahgunaan
