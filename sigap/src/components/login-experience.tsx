@@ -56,17 +56,19 @@ export function LoginExperience({ stats }: { stats: LoginStats }) {
   // delay if WebGL is unavailable), so the shove and the card line up.
   useEffect(() => {
     if (pushed) return;
-    const id = window.setTimeout(() => setPushed(true), sceneReady ? 340 : 1500);
+    const id = window.setTimeout(() => setPushed(true), sceneReady ? 620 : 1500);
     return () => window.clearTimeout(id);
   }, [pushed, sceneReady]);
 
+  // The card starts hidden off the right edge, then the guard shoves it
+  // leftward into place — so the entrance clearly comes from the satpam.
   const cardStyle: CSSProperties = {
     opacity: pushed ? 1 : 0,
     transform: pushed
       ? "translate3d(0, 0, 0) rotate(0deg) scale(1)"
-      : "translate3d(-58%, 26%, 0) rotate(-4deg) scale(0.82)",
+      : "translate3d(56%, 10%, 0) rotate(6deg) scale(0.84)",
     transition: animate
-      ? "transform 1250ms cubic-bezier(0.34, 1.46, 0.64, 1), opacity 450ms ease-out"
+      ? "transform 1250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease-out"
       : "none",
     willChange: "transform, opacity",
   };

@@ -308,9 +308,11 @@ export function LoginScene({
 
       /* --- the guard --------------------------------------------------- */
       const guard = makeGuard(T, tm, tr);
-      guard.root.position.set(narrow ? -0.05 : 0.28, 0, 1.45);
-      guard.root.rotation.y = narrow ? 0.18 : 0.3;
-      guard.root.scale.setScalar(narrow ? 1.1 : 1.18);
+      // The guard stands on the right of the room, facing left, and shoves the
+      // login card in from that side.
+      guard.root.position.set(narrow ? 0.44 : 4.3, 0, narrow ? 1.55 : 1.0);
+      guard.root.rotation.y = narrow ? -1.12 : -1.38;
+      guard.root.scale.setScalar(narrow ? 0.9 : 1.08);
       scene.add(guard.root);
 
       const guardShadow = new T.Mesh(
@@ -396,11 +398,11 @@ export function LoginScene({
         const idle = reduceMotion ? 0 : Math.sin(time * 1.05) * 0.012;
         const wave = reduceMotion ? 0 : Math.sin(time * 2.6) * 0.12 * welcome;
 
-        guard.rightArm.rotation.x = -1.15 * push - 0.82 * welcome + wave;
+        guard.rightArm.rotation.x = -1.35 * push - 0.82 * welcome + wave;
         guard.rightArm.rotation.z = 0.32 * push + 0.44 * welcome;
-        guard.leftArm.rotation.x = -1.15 * push - 0.12 * welcome;
+        guard.leftArm.rotation.x = -1.35 * push - 0.12 * welcome;
         guard.leftArm.rotation.z = -0.34 * push - 0.04;
-        guard.body.rotation.x = 0.12 * push + idle;
+        guard.body.rotation.x = 0.16 * push + idle;
         guard.head.rotation.x = 0.08 * push - 0.05 * welcome;
         guard.root.position.y = breathe;
 
