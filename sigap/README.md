@@ -11,7 +11,8 @@ SIGAP dipakai untuk menginventarisasi aplikasi perangkat daerah (OPD), mencatat 
 | Modul | Kemampuan |
 | --- | --- |
 | **Dashboard** | Statistik temuan, tren 6 bulan, distribusi severity, SLA mendesak, antrean review, aktivitas terbaru |
-| **Kerentanan** | Daftar & filter (severity, status, OPD, pencarian), detail temuan (CVSS, evidence, dampak, rekomendasi, progres SLA), catat temuan, ubah status, hapus |
+| **Kerentanan** | Daftar & filter (severity, status, OPD, pencarian), detail temuan (CVSS, evidence, dampak, rekomendasi, progres SLA), catat temuan, ubah status, hapus. Setiap temuan menandai **sumbernya** (manual / pemindaian internal / pemindaian eksternal) |
+| **Pemindaian Eksternal** | Unggah hasil pemindaian pihak ketiga (Acunetix, Nessus, Burp, ZAP, Nikto, dll.) dalam format XML/JSON/CSV/Nikto/PDF. Berkas diurai otomatis menjadi daftar temuan yang dapat ditambah/ubah/hapus sebelum disimpan, lalu tiap temuan disimpan sebagai baris kerentanan dengan sumber **eksternal** sehingga ikut alur triase/perbaikan/verifikasi yang sama |
 | **Aplikasi OPD** | Inventaris aplikasi, pengajuan aplikasi baru, detail dengan tab ringkasan/temuan/asesmen/sertifikat, review & keputusan, penerbitan sertifikat |
 | **Pengajuan** | Antrean review, riwayat keputusan, notifikasi otomatis ke OPD |
 | **Asesmen** | Penjadwalan asesmen (pentest / VA / code review), skor risiko, ringkasan hasil, temuan per asesmen |
@@ -105,20 +106,24 @@ Data awal: 30 perangkat daerah, 33 aplikasi, 76 temuan, asesmen, dan 9 sertifika
 ```
 prisma/
   schema.prisma        Model data (Opd, User, Application, Assessment,
-                       Vulnerability, Certificate, ActivityLog, Notification, Report)
+                       Vulnerability, Certificate, ActivityLog, Notification,
+                       Report, ExternalScan, FindingRule)
   seed.ts              Data awal & akun demo
 src/
   app/
-    (dashboard)/       Halaman terautentikasi (dashboard, kerentanan, aplikasi, ...)
-    actions/           Server Actions (auth, vulnerabilities, applications, ...)
+    (dashboard)/       Halaman terautentikasi (dashboard, kerentanan, aplikasi,
+                       pemindaian eksternal, ...)
+    actions/           Server Actions (auth, vulnerabilities, external-scans, ...)
     api/
       reports/         Route handler PDF
+      external-scans/  Unduhan berkas hasil pemindaian pihak ketiga
       watermark/       Generator watermark SVG/PNG + QR
       search/          Pencarian command palette
     verify/[code]/     Halaman verifikasi publik
     login/             Halaman masuk
   components/          AppShell, badge, modal, chart, pagination, dll.
-  lib/                 prisma, auth, constants, utils, pdf/documents
+  lib/                 prisma, auth, constants, utils, pdf/documents,
+                       external-scan-parse (parser laporan pihak ketiga)
 proxy.ts               Proteksi rute berbasis sesi
 ```
 
@@ -140,6 +145,21 @@ proxy.ts               Proteksi rute berbasis sesi
 ```
 
 QR pada watermark mengarah ke halaman verifikasi publik yang menampilkan status sertifikat secara real-time.
+
+---
+
+## Impor Hasil Pemindaian Pihak Ketiga
+
+Hasil pemindaian dari alat luar (Acunetix, Nessus, Burp Suite, OWASP ZAP, Nikto, atau format generik) tidak berhenti sebagai angka ringkasan. Semua temuan masuk ke **daftar kerentanan yang sama** dengan temuan internal, sehingga dapat ditriase, diperbaiki, diselesaikan, diverifikasi, ditutup, atau ditandai risiko diterima lewat alur standar.
+
+1. Buka **Pemindaian Eksternal** (`/external-scans`) → **Unggah Hasil Pemindaian**.
+2. Pilih aplikasi dan berkas laporan. Berkas diurai **di peramban** (XML/JSON/CSV/Nikto) menjadi daftar temuan yang bisa ditambah, diubah, atau dihapus sebelum disimpan. Bila format tidak dikenali (mis. PDF), jumlah temuan diisi manual dan berkas tetap terlampir.
+3. Setelah disimpan, tiap temuan menjadi baris `Vulnerability` dengan `source = EXTERNAL`, tenggat SLA sesuai severity, dan notifikasi ke OPD terkait.
+4. Temuan ditriase seperti biasa dari halaman detail (ubah status + disposisi). Tindakan ini juga memperbarui ringkasan laporan.
+5. Laporan PDF asli (bila ada) digabung ke laporan aplikasi; berkas non-PDF tetap dapat diunduh.
+6. Menghapus unggahan akan menghapus temuan impornya (relasi *cascade*).
+
+Deteksi duplikat memakai sidik jari ber-namespace `external|` agar tidak bertabrakan dengan pemindai internal, dan menghormati aturan disposisi (`SUPPRESS` / `ACCEPT` / `SEVERITY`) yang sama.
 
 ---
 

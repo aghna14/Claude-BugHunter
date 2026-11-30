@@ -94,96 +94,98 @@ enum AccountRequestStatus {
 }
 
 model Opd {
-  id           String        @id @default(cuid())
-  name         String
-  slug         String        @unique
-  code         String        @unique
-  head         String?
-  email        String?
-  phone        String?
-  address      String?       @db.Text
-  website      String?
-  color        String        @default("#6366f1")
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  users        User[]
-  applications Application[]
+  id              String           @id @default(cuid())
+  name            String
+  slug            String           @unique
+  code            String           @unique
+  head            String?
+  email           String?
+  phone           String?
+  address         String?          @db.Text
+  website         String?
+  color           String           @default("#6366f1")
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  users           User[]
+  applications    Application[]
   accountRequests AccountRequest[]
 }
 
 model User {
-  id                String         @id @default(cuid())
-  name              String
-  email             String         @unique
-  passwordHash      String
-  role              Role           @default(OPD)
-  phone             String?
-  jobTitle          String?
-  avatarColor       String         @default("#6366f1")
-  isActive          Boolean        @default(true)
-  tokenVersion      Int            @default(0)
-  lastLoginAt       DateTime?
-  opdId             String?
-  opd               Opd?           @relation(fields: [opdId], references: [id], onDelete: SetNull)
-  reviewedApps      Application[]  @relation("AppReviewer")
-  createdApps       Application[]  @relation("AppCreator")
-  assessments       Assessment[]
-  assignedVulns     Vulnerability[] @relation("VulnAssignee")
-  certificates      Certificate[]
-  activities        ActivityLog[]
-  notifications     Notification[]
-  reports           Report[]
-  scanJobs          ScanJob[]      @relation("ScanTriggered")
+  id                     String           @id @default(cuid())
+  name                   String
+  email                  String           @unique
+  passwordHash           String
+  role                   Role             @default(OPD)
+  phone                  String?
+  jobTitle               String?
+  avatarColor            String           @default("#6366f1")
+  isActive               Boolean          @default(true)
+  tokenVersion           Int              @default(0)
+  lastLoginAt            DateTime?
+  opdId                  String?
+  opd                    Opd?             @relation(fields: [opdId], references: [id], onDelete: SetNull)
+  reviewedApps           Application[]    @relation("AppReviewer")
+  createdApps            Application[]    @relation("AppCreator")
+  assessments            Assessment[]
+  assignedVulns          Vulnerability[]  @relation("VulnAssignee")
+  certificates           Certificate[]
+  activities             ActivityLog[]
+  notifications          Notification[]
+  reports                Report[]
+  scanJobs               ScanJob[]        @relation("ScanTriggered")
+  uploadedExternalScans  ExternalScan[]   @relation("ExternalScanUploader")
   decidedAccountRequests AccountRequest[] @relation("AccountRequestDecider")
   createdAccountRequests AccountRequest[] @relation("AccountRequestUser")
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
 
   @@index([opdId])
   @@index([role])
 }
 
 model Application {
-  id               String        @id @default(cuid())
-  name             String
-  description      String?       @db.Text
-  url              String?
-  repoUrl          String?
-  type             AppType       @default(WEBSITE)
-  environment      AppEnv        @default(PRODUCTION)
-  status           AppStatus     @default(SUBMITTED)
-  techStack        String?
-  dataClass        String?       @default("PUBLIK")
-  picName          String?
-  picPhone         String?
-  submissionNote   String?       @db.Text
-  reviewNote       String?       @db.Text
-  submittedAt      DateTime?
-  reviewedAt       DateTime?
-  certifiedAt      DateTime?
-  reviewerId       String?
-  reviewer         User?         @relation("AppReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
-  createdById      String?
-  createdBy        User?         @relation("AppCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  opdId            String
-  opd              Opd           @relation(fields: [opdId], references: [id], onDelete: Cascade)
-  assessments      Assessment[]
-  vulnerabilities  Vulnerability[]
-  findingRules     FindingRule[]
-  certificate      Certificate?
-  scanJobs         ScanJob[]
+  id                String          @id @default(cuid())
+  name              String
+  description       String?         @db.Text
+  url               String?
+  repoUrl           String?
+  type              AppType         @default(WEBSITE)
+  environment       AppEnv          @default(PRODUCTION)
+  status            AppStatus       @default(SUBMITTED)
+  techStack         String?
+  dataClass         String?         @default("PUBLIK")
+  picName           String?
+  picPhone          String?
+  submissionNote    String?         @db.Text
+  reviewNote        String?         @db.Text
+  submittedAt       DateTime?
+  reviewedAt        DateTime?
+  certifiedAt       DateTime?
+  reviewerId        String?
+  reviewer          User?           @relation("AppReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  createdById       String?
+  createdBy         User?           @relation("AppCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  opdId             String
+  opd               Opd             @relation(fields: [opdId], references: [id], onDelete: Cascade)
+  assessments       Assessment[]
+  vulnerabilities   Vulnerability[]
+  findingRules      FindingRule[]
+  certificate       Certificate?
+  scanJobs          ScanJob[]
+  externalScans     ExternalScan[]
   // Scheduled re-scanning (Phase 1). Off by default so existing applications
   // behave exactly as before until a staff member opts in.
-  scanEnabled      Boolean       @default(false)
-  scanProfile      ScanProfile   @default(DEEP)
-  scanIntervalHours Int          @default(168)
-  scanNextAt       DateTime?
-  scanLastAt       DateTime?
+  scanEnabled       Boolean         @default(false)
+  scanProfile       ScanProfile     @default(DEEP)
+  scanIntervalHours Int             @default(168)
+  scanNextAt        DateTime?
+  scanLastAt        DateTime?
   /// Per-application opt-in for active (payload-sending) testing. Even with the
   /// global toggle on, a scan will not send injection payloads unless this is true.
-  allowActiveScan  Boolean       @default(false)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  allowActiveScan   Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   @@unique([opdId, name])
   @@index([status])
@@ -191,61 +193,65 @@ model Application {
 }
 
 model Assessment {
-  id             String           @id @default(cuid())
-  code           String           @unique
-  title          String
-  type           AssessmentType   @default(PENTEST)
-  status         AssessmentStatus @default(PLANNING)
-  scope          String?          @db.Text
-  methodology    String?          @db.Text
-  summary        String?          @db.Text
-  riskScore      Int?
-  startedAt      DateTime?
-  completedAt    DateTime?
-  applicationId  String
-  application    Application      @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  assessorId     String?
-  assessor       User?            @relation(fields: [assessorId], references: [id], onDelete: SetNull)
+  id              String           @id @default(cuid())
+  code            String           @unique
+  title           String
+  type            AssessmentType   @default(PENTEST)
+  status          AssessmentStatus @default(PLANNING)
+  scope           String?          @db.Text
+  methodology     String?          @db.Text
+  summary         String?          @db.Text
+  riskScore       Int?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  applicationId   String
+  application     Application      @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  assessorId      String?
+  assessor        User?            @relation(fields: [assessorId], references: [id], onDelete: SetNull)
   vulnerabilities Vulnerability[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   @@index([applicationId])
   @@index([status])
 }
 
 model Vulnerability {
-  id            String        @id @default(cuid())
-  code          String        @unique
-  title         String
-  category      String
-  cwe           String?
-  cvss          Float?
-  severity      Severity      @default(MEDIUM)
-  status        VulnStatus    @default(NEW)
-  surface       String?
-  description   String?       @db.Text
-  impact        String?       @db.Text
-  evidence      String?       @db.Text
-  remediation   String?       @db.Text
-  reference     String?       @db.Text
-  tags          String?
-  publishedAt   DateTime      @default(now())
-  dueDate       DateTime?
-  remediatedAt  DateTime?
-  verifiedAt    DateTime?
-  applicationId String
-  application   Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  assessmentId  String?
-  assessment    Assessment?   @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
-  assigneeId    String?
-  assignee      User?         @relation("VulnAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  source        String        @default("MANUAL")
-  fingerprint   String?
-  scanJobId     String?
-  scanJob       ScanJob?      @relation(fields: [scanJobId], references: [id], onDelete: SetNull)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id             String        @id @default(cuid())
+  code           String        @unique
+  title          String
+  category       String
+  cwe            String?
+  cvss           Float?
+  severity       Severity      @default(MEDIUM)
+  status         VulnStatus    @default(NEW)
+  surface        String?
+  description    String?       @db.Text
+  impact         String?       @db.Text
+  evidence       String?       @db.Text
+  remediation    String?       @db.Text
+  reference      String?       @db.Text
+  tags           String?
+  publishedAt    DateTime      @default(now())
+  dueDate        DateTime?
+  remediatedAt   DateTime?
+  verifiedAt     DateTime?
+  applicationId  String
+  application    Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  assessmentId   String?
+  assessment     Assessment?   @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
+  assigneeId     String?
+  assignee       User?         @relation("VulnAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  source         String        @default("MANUAL")
+  fingerprint    String?
+  scanJobId      String?
+  scanJob        ScanJob?      @relation(fields: [scanJobId], references: [id], onDelete: SetNull)
+  /// Set when the finding was imported from an uploaded third-party report
+  /// (Acunetix/Nessus/Burp/ZAP/...). Deleting the upload removes its findings.
+  externalScanId String?
+  externalScan   ExternalScan? @relation(fields: [externalScanId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([applicationId])
   @@index([severity])
@@ -253,6 +259,7 @@ model Vulnerability {
   @@index([publishedAt])
   @@index([fingerprint])
   @@index([scanJobId])
+  @@index([externalScanId])
 }
 
 /// Per-application disposition/tuning rule keyed by a finding fingerprint. The
@@ -378,76 +385,114 @@ model Report {
 /// Singleton row (id = "global") that controls which deep-scan modules run and
 /// how aggressively they probe. Managed only by SUPER_ADMIN.
 model ScannerConfig {
-  id               String   @id @default("global")
-  enableSecrets    Boolean  @default(true)
-  enablePlatform   Boolean  @default(true)
-  enableOpenapi    Boolean  @default(true)
-  enableRedirect   Boolean  @default(true)
-  enableAuthReplay Boolean  @default(false)
-  maxJsBundles     Int      @default(15)
-  maxProbes        Int      @default(60)
-  requestDelayMs   Int      @default(120)
-  canaryHost       String   @default("sigap-canary.invalid")
+  id                   String   @id @default("global")
+  enableSecrets        Boolean  @default(true)
+  enablePlatform       Boolean  @default(true)
+  enableOpenapi        Boolean  @default(true)
+  enableRedirect       Boolean  @default(true)
+  enableAuthReplay     Boolean  @default(false)
+  maxJsBundles         Int      @default(15)
+  maxProbes            Int      @default(60)
+  requestDelayMs       Int      @default(120)
+  canaryHost           String   @default("sigap-canary.invalid")
   // Passive login-page hardening hints (read-only; never attempts a login).
-  enableLoginHardening Boolean @default(true)
+  enableLoginHardening Boolean  @default(true)
   // Phase 1: Nuclei template engine (opt-in; no-op when the binary is absent).
-  enableNuclei     Boolean  @default(false)
-  nucleiBin        String   @default("nuclei")
-  nucleiSeverities String   @default("critical,high,medium")
-  nucleiTags       String   @default("")
-  nucleiTimeoutSec Int      @default(120)
+  enableNuclei         Boolean  @default(false)
+  nucleiBin            String   @default("nuclei")
+  nucleiSeverities     String   @default("critical,high,medium")
+  nucleiTags           String   @default("")
+  nucleiTimeoutSec     Int      @default(120)
   // Phase 1: scheduled re-scanning driven by the in-process scheduler.
-  enableSchedule   Boolean  @default(false)
-  scheduleTickMinutes Int   @default(15)
+  enableSchedule       Boolean  @default(false)
+  scheduleTickMinutes  Int      @default(15)
   // Phase 3: crawler + form handling (feeds active testing).
-  enableCrawl      Boolean  @default(false)
-  crawlMaxPages    Int      @default(40)
-  crawlMaxDepth    Int      @default(3)
+  enableCrawl          Boolean  @default(false)
+  crawlMaxPages        Int      @default(40)
+  crawlMaxDepth        Int      @default(3)
   // Phase 4: active injection testing (requires per-application opt-in too).
-  enableActiveTesting Boolean @default(false)
-  activeMaxProbes  Int      @default(80)
+  enableActiveTesting  Boolean  @default(false)
+  activeMaxProbes      Int      @default(80)
   // Phase 5: authenticated scanning (login -> crawl -> test).
-  enableAuthScan   Boolean  @default(false)
+  enableAuthScan       Boolean  @default(false)
   // Phase 6: headless browser (DOM-XSS / SPA). Requires Playwright Chromium.
-  enableHeadless   Boolean  @default(false)
-  updatedById      String?
-  updatedAt        DateTime @updatedAt
-  createdAt        DateTime @default(now())
+  enableHeadless       Boolean  @default(false)
+  updatedById          String?
+  updatedAt            DateTime @updatedAt
+  createdAt            DateTime @default(now())
 }
 
 model ScanJob {
-  id            String        @id @default(cuid())
-  code          String        @unique
-  status        ScanStatus    @default(QUEUED)
-  profile       ScanProfile   @default(STANDARD)
+  id              String          @id @default(cuid())
+  code            String          @unique
+  status          ScanStatus      @default(QUEUED)
+  profile         ScanProfile     @default(STANDARD)
   // MANUAL | SCHEDULED | VERIFY — how the job was started. Additive: existing
   // rows default to MANUAL.
-  purpose       String        @default("MANUAL")
-  target        String
-  engine        String        @default("builtin")
-  options       String?       @db.Text
-  summary       String?       @db.Text
+  purpose         String          @default("MANUAL")
+  target          String
+  engine          String          @default("builtin")
+  options         String?         @db.Text
+  summary         String?         @db.Text
   // JSON snapshot of the findings detected in this run. Used for cross-scan
   // diffing and to auto-verify findings that no longer reproduce.
-  snapshot      String?       @db.Text
-  previousJobId String?
-  verifiedCount Int           @default(0)
-  log           String?       @db.Text
-  error         String?       @db.Text
-  findingsCount Int           @default(0)
-  durationMs    Int?
-  consentedAt   DateTime?
-  startedAt     DateTime?
-  finishedAt    DateTime?
-  applicationId String
-  application   Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  triggeredById String?
-  triggeredBy   User?         @relation("ScanTriggered", fields: [triggeredById], references: [id], onDelete: SetNull)
+  snapshot        String?         @db.Text
+  previousJobId   String?
+  verifiedCount   Int             @default(0)
+  log             String?         @db.Text
+  error           String?         @db.Text
+  findingsCount   Int             @default(0)
+  durationMs      Int?
+  consentedAt     DateTime?
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  applicationId   String
+  application     Application     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  triggeredById   String?
+  triggeredBy     User?           @relation("ScanTriggered", fields: [triggeredById], references: [id], onDelete: SetNull)
   vulnerabilities Vulnerability[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@index([applicationId])
   @@index([status])
   @@index([createdAt])
+}
+
+/// Hasil pemindaian dari alat pihak ketiga (Acunetix, Nessus, Burp, ZAP, dst.)
+/// yang diunggah manual sebagai lampiran. Berkas asli disimpan di database
+/// (LONGBLOB) agar ikut ter-backup bersama metadata dan dapat dilampirkan ke
+/// laporan PDF aplikasi. `fileData` tidak pernah dimuat di halaman daftar —
+/// hanya dimuat saat mengunduh berkas atau saat menggabungkan lampiran PDF.
+model ExternalScan {
+  id              String          @id @default(cuid())
+  code            String          @unique
+  title           String
+  tool            String
+  scanDate        DateTime?
+  findingsCount   Int             @default(0)
+  criticalCount   Int             @default(0)
+  highCount       Int             @default(0)
+  mediumCount     Int             @default(0)
+  lowCount        Int             @default(0)
+  infoCount       Int             @default(0)
+  riskScore       Float?
+  notes           String?         @db.Text
+  fileName        String
+  mimeType        String
+  fileSize        Int
+  fileData        Bytes           @db.LongBlob
+  applicationId   String
+  application     Application     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  uploadedById    String?
+  uploadedBy      User?           @relation("ExternalScanUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  /// Findings imported from this report, stored in the same table as scanner
+  /// findings so they share the triage/remediation/verification workflow.
+  vulnerabilities Vulnerability[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([applicationId])
+  @@index([createdAt])
+  @@index([tool])
 }

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
-import { renderPdfResponse, logReport, reportCode, pdfFilename } from "@/lib/pdf/render";
+import { renderPdfResponse, logReport, reportCode, pdfFilename, type PdfAttachment } from "@/lib/pdf/render";
 import { ApplicationReportDoc } from "@/lib/pdf/documents";
 
 export const runtime = "nodejs";
@@ -24,8 +24,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         include: {
           application: { include: { opd: true } },
           assignee: { select: { name: true } },
+          externalScan: { select: { tool: true } },
         },
         orderBy: [{ severity: "asc" }, { publishedAt: "desc" }],
+      },
+      // Third-party scan results (Acunetix, Nessus, ...) attached to this app.
+      externalScans: {
+        include: { uploadedBy: { select: { name: true } } },
+        orderBy: { createdAt: "desc" },
       },
     },
   });
@@ -33,12 +39,51 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!app) return new Response("Aplikasi tidak ditemukan", { status: 404 });
   if (user.role === "OPD" && app.opdId !== user.opdId) return new Response("Forbidden", { status: 403 });
 
+  // Attach the original PDF reports so the generated document carries them
+  // after the SIGAP summary. Non-PDF uploads stay downloadable from the app.
+  const attachments: PdfAttachment[] = app.externalScans
+    .filter((e) => e.mimeType === "application/pdf")
+    .map((e) => ({
+      name: e.fileName,
+      data: new Uint8Array(e.fileData),
+      mimeType: e.mimeType,
+    }));
+
+  const docApp = {
+    ...app,
+    externalScans: app.externalScans.map((e) => ({
+      code: e.code,
+      title: e.title,
+      tool: e.tool,
+      scanDate: e.scanDate,
+      findingsCount: e.findingsCount,
+      criticalCount: e.criticalCount,
+      highCount: e.highCount,
+      mediumCount: e.mediumCount,
+      lowCount: e.lowCount,
+      infoCount: e.infoCount,
+      riskScore: e.riskScore,
+      notes: e.notes,
+      fileName: e.fileName,
+      fileSize: e.fileSize,
+      createdAt: e.createdAt,
+      uploadedBy: e.uploadedBy,
+    })),
+  };
+
   await logReport({
     code: reportCode("RPT-APP"),
     title: `Laporan keamanan ${app.name}`,
     type: "APPLICATION",
-    filters: JSON.stringify({ applicationId: app.id }),
+    filters: JSON.stringify({
+      applicationId: app.id,
+      externalScans: app.externalScans.length,
+    }),
   });
 
-  return renderPdfResponse(<ApplicationReportDoc app={app} />, pdfFilename(`laporan-${app.name}`));
+  return renderPdfResponse(
+    <ApplicationReportDoc app={docApp} />,
+    pdfFilename(`laporan-${app.name}`),
+    attachments,
+  );
 }

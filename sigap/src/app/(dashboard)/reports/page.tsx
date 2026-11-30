@@ -11,6 +11,7 @@ import {
   FileText,
   Filter,
   Layers,
+  Paperclip,
   ShieldAlert,
   Sparkles,
   TrendingUp,
@@ -29,7 +30,7 @@ export default async function ReportsPage() {
   const user = await requireUser();
   const opdFilter = user.role === "OPD" && user.opdId ? { opdId: user.opdId } : {};
 
-  const [apps, opds, reports, severityGroups, statusGroups, certStats, vulnList, totalVulns, totalReports] = await Promise.all([
+  const [apps, opds, reports, severityGroups, statusGroups, certStats, vulnList, totalVulns, totalReports, totalExternalScans] = await Promise.all([
     prisma.application.findMany({
       where: opdFilter,
       include: { opd: true, _count: { select: { vulnerabilities: true } } },
@@ -54,6 +55,7 @@ export default async function ReportsPage() {
     }),
     prisma.vulnerability.count({ where: { application: opdFilter } }),
     prisma.report.count(),
+    prisma.externalScan.count({ where: { application: opdFilter } }),
   ]);
 
   const openVulns = await prisma.vulnerability.count({
@@ -116,6 +118,15 @@ export default async function ReportsPage() {
       href: "/api/reports/certificates",
       meta: `${certActive} sertifikat aktif`,
     },
+    {
+      title: "Pemindaian Eksternal",
+      desc: "Hasil pemindaian pihak ketiga (Acunetix, Nessus, Burp) beserta ringkasan temuannya.",
+      icon: Paperclip,
+      tone: "text-teal-500",
+      bg: "bg-teal-500/10",
+      href: "/api/reports/external-scans",
+      meta: `${totalExternalScans} berkas terunggah`,
+    },
   ];
 
   return (
@@ -162,7 +173,7 @@ export default async function ReportsPage() {
                 <Sparkles className="h-3 w-3" /> PDF resmi
               </span>
             </div>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {catalog.map((c) => (
                 <a key={c.title} href={c.href} target="_blank" className="card-hover group flex flex-col p-4">
                   <span className={cn("mb-3 grid h-9 w-9 place-items-center rounded-lg", c.bg)}>

@@ -4,6 +4,7 @@ import {
   APP_ENV_META,
   APP_TYPE_META,
   ASSESSMENT_TYPE_META,
+  EXTERNAL_SCAN_TOOL_META,
   SCAN_PROFILE_META,
   SCAN_STATUS_META,
   SEVERITY_META,
@@ -186,7 +187,18 @@ export type PdfVuln = {
   dueDate: Date | null;
   application: { name: string; url: string | null; opd: { name: string } };
   assignee: { name: string } | null;
+  source?: string | null;
+  externalScan?: { tool: string } | null;
 };
+
+function sourceLabel(source?: string | null, tool?: string | null): string {
+  if (source === "EXTERNAL") {
+    const label = tool ? EXTERNAL_SCAN_TOOL_META[tool]?.label ?? tool : null;
+    return `Pemindaian eksternal${label ? ` (${label})` : ""}`;
+  }
+  if (source === "SCAN") return "Pemindaian internal";
+  return "Temuan manual";
+}
 
 export function VulnerabilityReportDoc({ vuln }: { vuln: PdfVuln }) {
   const color = sevColor(vuln.severity);
@@ -225,6 +237,7 @@ export function VulnerabilityReportDoc({ vuln }: { vuln: PdfVuln }) {
             <KV label="Tenggat SLA" value={formatDate(vuln.dueDate)} />
             <KV label="Penanggung jawab" value={vuln.assignee?.name ?? "Belum ditugaskan"} />
             <KV label="Status" value={vuln.status} />
+            <KV label="Asal temuan" value={sourceLabel(vuln.source, vuln.externalScan?.tool)} />
           </View>
         </View>
 
@@ -344,6 +357,25 @@ export function VulnerabilitiesReportDoc({
 
 /* ------------------------------ Laporan aplikasi --------------------------- */
 
+export type PdfExternalScan = {
+  code: string;
+  title: string;
+  tool: string;
+  scanDate: Date | null;
+  findingsCount: number;
+  criticalCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  infoCount: number;
+  riskScore: number | null;
+  notes: string | null;
+  fileName: string;
+  fileSize: number;
+  createdAt: Date;
+  uploadedBy: { name: string } | null;
+};
+
 export type PdfApp = {
   name: string;
   description: string | null;
@@ -360,7 +392,12 @@ export type PdfApp = {
   certificate: { code: string; status: string; issuedAt: Date; expiresAt: Date } | null;
   assessments: { code: string; title: string; type: string; status: string; riskScore: number | null; completedAt: Date | null }[];
   vulnerabilities: PdfVuln[];
+  externalScans: PdfExternalScan[];
 };
+
+function fileSizeKb(bytes: number) {
+  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 export function ApplicationReportDoc({ app }: { app: PdfApp }) {
   const open = app.vulnerabilities.filter((v) => ["NEW", "TRIAGE", "IN_PROGRESS"].includes(v.status));
@@ -452,6 +489,50 @@ export function ApplicationReportDoc({ app }: { app: PdfApp }) {
         </View>
 
         <View style={s.section}>
+          <Text style={s.sectionTitle}>Pemindaian Eksternal ({app.externalScans.length})</Text>
+          {app.externalScans.length === 0 ? (
+            <Text style={s.emptyText}>Belum ada hasil pemindaian pihak ketiga yang diunggah.</Text>
+          ) : (
+            <>
+              <View style={s.table}>
+                <View style={s.thead}>
+                  <Text style={[s.th, { width: 62 }]}>Kode</Text>
+                  <Text style={[s.th, { flex: 1 }]}>Laporan</Text>
+                  <Text style={[s.th, { width: 78 }]}>Alat</Text>
+                  <Text style={[s.th, { width: 52 }]}>Tanggal</Text>
+                  <Text style={[s.th, { width: 40 }]}>Kritis</Text>
+                  <Text style={[s.th, { width: 40 }]}>Tinggi</Text>
+                  <Text style={[s.th, { width: 36 }]}>Total</Text>
+                </View>
+                {app.externalScans.map((e, i) => (
+                  <View key={e.code} style={i === app.externalScans.length - 1 ? s.trLast : s.tr} wrap={false}>
+                    <Text style={[s.td, { width: 62, fontFamily: "Courier", fontSize: 6.5 }]}>{e.code}</Text>
+                    <Text style={[s.tdStrong, { flex: 1 }]}>{e.title}</Text>
+                    <Text style={[s.td, { width: 78 }]}>{EXTERNAL_SCAN_TOOL_META[e.tool]?.label ?? e.tool}</Text>
+                    <Text style={[s.td, { width: 52 }]}>{formatDate(e.scanDate, "dd/MM/yy")}</Text>
+                    <Text style={[s.td, { width: 40, color: e.criticalCount ? C.danger : undefined }]}>{e.criticalCount}</Text>
+                    <Text style={[s.td, { width: 40, color: e.highCount ? C.warn : undefined }]}>{e.highCount}</Text>
+                    <Text style={[s.td, { width: 36 }]}>{e.findingsCount}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={{ fontSize: 7, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>
+                Berkas asli: {app.externalScans.map((e) => `${e.fileName} (${fileSizeKb(e.fileSize)})`).join(", ")}.
+                Lampiran PDF pihak ketiga digabungkan di bagian akhir dokumen ini.
+              </Text>
+              {app.externalScans
+                .filter((e) => e.notes)
+                .map((e) => (
+                  <Text key={`note-${e.code}`} style={{ fontSize: 7.5, color: C.body, marginTop: 3, lineHeight: 1.5 }}>
+                    <Text style={{ fontFamily: "Helvetica-Bold", color: C.ink }}>{e.code}: </Text>
+                    {e.notes}
+                  </Text>
+                ))}
+            </>
+          )}
+        </View>
+
+        <View style={s.section}>
           <Text style={s.sectionTitle}>Temuan Keamanan ({app.vulnerabilities.length})</Text>
           {app.vulnerabilities.length === 0 ? (
             <Text style={s.emptyText}>Tidak ada temuan keamanan tercatat.</Text>
@@ -464,6 +545,7 @@ export function ApplicationReportDoc({ app }: { app: PdfApp }) {
                 </View>
                 <Text style={s.code}>
                   {v.code} · {v.category} {v.cvss != null ? `· CVSS ${v.cvss.toFixed(1)}` : ""} · {v.status}
+                  {v.source === "EXTERNAL" ? " · Eksternal" : ""}
                 </Text>
                 <Text style={s.para}>{v.description || "Tidak ada deskripsi."}</Text>
                 {v.remediation ? (
@@ -764,6 +846,110 @@ export function ScanReportDoc({ job }: { job: PdfScanJob }) {
         </View>
 
         <Footer label={`Laporan pemindaian ${job.code}`} />
+      </Page>
+    </Document>
+  );
+}
+
+/* ----------------------- Rekapitulasi pemindaian eksternal ----------------- */
+
+export type PdfExternalScanRow = {
+  code: string;
+  title: string;
+  tool: string;
+  scanDate: Date | null;
+  findingsCount: number;
+  criticalCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  infoCount: number;
+  riskScore: number | null;
+  fileName: string;
+  fileSize: number;
+  createdAt: Date;
+  application: { name: string; opd: { name: string } };
+};
+
+export function ExternalScansReportDoc({
+  items,
+  filters,
+  summary,
+}: {
+  items: PdfExternalScanRow[];
+  filters: { label: string; value: string }[];
+  summary: { total: number; findings: number; critical: number; high: number };
+}) {
+  return (
+    <Document
+      title="Rekapitulasi Pemindaian Eksternal"
+      author="Diskominfo Kabupaten Ciamis"
+      creator="SIGAP Ciamis"
+    >
+      <Page size="A4" orientation="landscape" style={s.page}>
+        <Header
+          title="Rekapitulasi Pemindaian Pihak Ketiga"
+          subtitle={filters.map((f) => `${f.label}: ${f.value}`).join("  ·  ") || "Seluruh hasil pemindaian eksternal"}
+          meta={[`Dicetak: ${formatDate(new Date())}`, "SIGAP Ciamis"]}
+        />
+        <View style={{ flexDirection: "row", marginBottom: 12 }}>
+          {[
+            { label: "Total berkas", value: summary.total, color: C.ink },
+            { label: "Total temuan", value: summary.findings, color: C.brand },
+            { label: "Kritis", value: summary.critical, color: C.danger },
+            { label: "Tinggi", value: summary.high, color: C.warn },
+          ].map((st, i, arr) => (
+            <View key={st.label} style={i === arr.length - 1 ? s.statBoxLast : s.statBox}>
+              <Text style={[s.statValue, { color: st.color }]}>{st.value}</Text>
+              <Text style={s.statLabel}>{st.label}</Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={s.table}>
+          <View style={s.thead} fixed>
+            <Text style={[s.th, { width: 60 }]}>Kode</Text>
+            <Text style={[s.th, { flex: 1 }]}>Laporan</Text>
+            <Text style={[s.th, { width: 70 }]}>Alat</Text>
+            <Text style={[s.th, { width: 110 }]}>Aplikasi</Text>
+            <Text style={[s.th, { width: 96 }]}>OPD</Text>
+            <Text style={[s.th, { width: 50 }]}>Tanggal</Text>
+            <Text style={[s.th, { width: 30 }]}>K</Text>
+            <Text style={[s.th, { width: 30 }]}>T</Text>
+            <Text style={[s.th, { width: 30 }]}>S</Text>
+            <Text style={[s.th, { width: 32 }]}>Total</Text>
+            <Text style={[s.th, { width: 58 }]}>Berkas</Text>
+          </View>
+          {items.length === 0 ? (
+            <View style={s.trLast}>
+              <Text style={[s.td, { width: "100%" }]}>Tidak ada hasil pemindaian eksternal pada filter ini.</Text>
+            </View>
+          ) : (
+            items.map((e, i) => (
+              <View key={e.code} style={i === items.length - 1 ? s.trLast : s.tr} wrap={false}>
+                <Text style={[s.td, { width: 60, fontFamily: "Courier", fontSize: 6.5 }]}>{e.code}</Text>
+                <Text style={[s.tdStrong, { flex: 1 }]}>{e.title}</Text>
+                <Text style={[s.td, { width: 70 }]}>{EXTERNAL_SCAN_TOOL_META[e.tool]?.label ?? e.tool}</Text>
+                <Text style={[s.td, { width: 110 }]}>{e.application.name}</Text>
+                <Text style={[s.td, { width: 96 }]}>{e.application.opd.name}</Text>
+                <Text style={[s.td, { width: 50 }]}>{formatDate(e.scanDate, "dd/MM/yy")}</Text>
+                <Text style={[s.td, { width: 30, color: e.criticalCount ? C.danger : undefined }]}>{e.criticalCount}</Text>
+                <Text style={[s.td, { width: 30, color: e.highCount ? C.warn : undefined }]}>{e.highCount}</Text>
+                <Text style={[s.td, { width: 30 }]}>{e.mediumCount}</Text>
+                <Text style={[s.td, { width: 32 }]}>{e.findingsCount}</Text>
+                <Text style={[s.td, { width: 58, fontSize: 6.5 }]}>{fileSizeKb(e.fileSize)}</Text>
+              </View>
+            ))
+          )}
+        </View>
+
+        <Text style={{ fontSize: 7, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>
+          Rekapitulasi ini merangkum hasil pemindaian yang diunggah dari alat pihak ketiga (Acunetix, Nessus, Burp, ZAP,
+          dan sejenisnya). Berkas asli dapat diunduh dari SIGAP dan, untuk berkas PDF, digabungkan ke laporan PDF aplikasi
+          terkait.
+        </Text>
+
+        <Footer label="Rekapitulasi pemindaian eksternal" />
       </Page>
     </Document>
   );

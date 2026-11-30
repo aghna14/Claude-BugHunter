@@ -26,7 +26,7 @@ import { prisma } from "@/lib/prisma";
 import { isStaff, requireUser } from "@/lib/auth";
 import { OPEN_VULN_STATUSES, SEVERITY_META, SLA_DAYS, VULN_STATUS_META } from "@/lib/constants";
 import { cn, daysUntil, formatDate, formatDateTime } from "@/lib/utils";
-import { SeverityBadge, VulnStatusBadge } from "@/components/badges";
+import { SeverityBadge, VulnSourceBadge, VulnStatusBadge } from "@/components/badges";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { Modal } from "@/components/modal";
 import { updateVulnerabilityStatus, deleteVulnerability, setFindingDisposition } from "@/app/actions/vulnerabilities";
@@ -41,6 +41,7 @@ export default async function VulnerabilityDetailPage({ params }: { params: Prom
       application: { include: { opd: true } },
       assessment: true,
       assignee: true,
+      externalScan: { select: { id: true, code: true, tool: true } },
     },
   });
 
@@ -88,6 +89,9 @@ export default async function VulnerabilityDetailPage({ params }: { params: Prom
             <SeverityBadge value={vuln.severity} />
             <VulnStatusBadge value={vuln.status} />
             <span className="chip">{vuln.category.replace(/^A\d+:\d+\s*/, "")}</span>
+            {vuln.source !== "MANUAL" && (
+              <VulnSourceBadge value={vuln.source} tool={vuln.externalScan?.tool ?? null} />
+            )}
             {isOpen && daysLeft < 0 && (
               <span className="badge bg-rose-500/10 text-rose-500 ring-rose-500/20">
                 <AlertTriangle className="h-3 w-3" /> Melewati SLA {Math.abs(daysLeft)} hari
@@ -252,6 +256,27 @@ export default async function VulnerabilityDetailPage({ params }: { params: Prom
                 { label: "Perangkat daerah", value: vuln.application.opd.name },
                 { label: "Endpoint / surface", value: <span className="break-all font-mono text-[10px]">{vuln.surface ?? "—"}</span> },
                 { label: "Kategori", value: vuln.category },
+                {
+                  label: "Sumber temuan",
+                  value: (
+                    <VulnSourceBadge value={vuln.source} tool={vuln.externalScan?.tool ?? null} />
+                  ),
+                },
+                ...(vuln.externalScan
+                  ? [
+                      {
+                        label: "Laporan eksternal",
+                        value: (
+                          <Link
+                            href={`/applications/${vuln.applicationId}?tab=pemindaian`}
+                            className="text-accent hover:underline"
+                          >
+                            {vuln.externalScan.code}
+                          </Link>
+                        ),
+                      },
+                    ]
+                  : []),
                 { label: "CWE", value: vuln.cwe ?? "—" },
                 { label: "Dipublikasikan", value: formatDate(vuln.publishedAt, "d MMM yyyy") },
                 { label: "Tenggat SLA", value: formatDate(vuln.dueDate, "d MMM yyyy") },

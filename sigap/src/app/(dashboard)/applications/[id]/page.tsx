@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Database,
+  Download,
   ExternalLink,
   FileText,
   Globe,
@@ -18,6 +19,8 @@ import {
   Link2,
   Lock,
   Mail,
+  Paperclip,
+  Pencil,
   Phone,
   Radar,
   RefreshCw,
@@ -27,6 +30,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Upload,
   UserRound,
   Users,
   XCircle,
@@ -40,14 +44,17 @@ import {
   ASSESSMENT_STATUS_META,
   ASSESSMENT_TYPE_META,
   DATA_CLASS_META,
+  EXTERNAL_SCAN_TOOL_META,
   OPEN_VULN_STATUSES,
   SCAN_PROFILE_META,
   SEVERITIES,
   SEVERITY_META,
 } from "@/lib/constants";
 import { cn, daysUntil, formatDate, formatDateTime, percent } from "@/lib/utils";
-import { AppStatusBadge, AssessmentStatusBadge, ScanStatusBadge, SeverityBadge, VulnStatusBadge } from "@/components/badges";
+import { AppStatusBadge, AssessmentStatusBadge, ScanStatusBadge, SeverityBadge, VulnSourceBadge, VulnStatusBadge } from "@/components/badges";
 import { ScanForm } from "@/components/scan-form";
+import { ExternalScanForm } from "@/components/external-scan-form";
+import { ExternalScanEditForm } from "@/components/external-scan-edit-form";
 import { Modal } from "@/components/modal";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { CopyButton } from "@/components/copy-button";
@@ -55,6 +62,7 @@ import { EmptyState } from "@/components/empty-state";
 import { reviewApplication, submitApplication, deleteApplication } from "@/app/actions/applications";
 import { issueCertificate } from "@/app/actions/certificates";
 import { startVerificationScan, updateScanSchedule } from "@/app/actions/scans";
+import { deleteExternalScan } from "@/app/actions/external-scans";
 
 export default async function ApplicationDetailPage({
   params,
@@ -80,11 +88,33 @@ export default async function ApplicationDetailPage({
         orderBy: { createdAt: "desc" },
       },
       vulnerabilities: {
-        include: { assignee: true, assessment: true },
+        include: { assignee: true, assessment: true, externalScan: { select: { tool: true } } },
         orderBy: { publishedAt: "desc" },
       },
       scanJobs: {
         include: { triggeredBy: { select: { name: true } } },
+        orderBy: { createdAt: "desc" },
+      },
+      externalScans: {
+        select: {
+          id: true,
+          code: true,
+          title: true,
+          tool: true,
+          scanDate: true,
+          findingsCount: true,
+          criticalCount: true,
+          highCount: true,
+          mediumCount: true,
+          lowCount: true,
+          infoCount: true,
+          riskScore: true,
+          notes: true,
+          fileName: true,
+          createdAt: true,
+          uploadedBy: { select: { name: true } },
+          _count: { select: { vulnerabilities: true } },
+        },
         orderBy: { createdAt: "desc" },
       },
     },
@@ -105,7 +135,7 @@ export default async function ApplicationDetailPage({
   const tabs = [
     { key: "ringkasan", label: "Ringkasan", icon: Layers },
     { key: "temuan", label: "Temuan", icon: ShieldAlert, count: app.vulnerabilities.length },
-    { key: "pemindaian", label: "Pemindaian", icon: Radar, count: app.scanJobs.length },
+    { key: "pemindaian", label: "Pemindaian", icon: Radar, count: app.scanJobs.length + app.externalScans.length },
     { key: "asesmen", label: "Asesmen", icon: ScanSearch, count: app.assessments.length },
     { key: "sertifikat", label: "Sertifikat", icon: Award, count: app.certificate ? 1 : 0 },
   ];
@@ -519,7 +549,12 @@ export default async function ApplicationDetailPage({
                       <td className="max-w-[320px]">
                         <Link href={`/vulnerabilities/${v.id}`} className="group block">
                           <span className="block truncate text-[13px] font-medium group-hover:text-accent">{v.title}</span>
-                          <span className="block font-mono text-[10px] text-muted">{v.code}</span>
+                          <span className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-muted">
+                            {v.code}
+                            {v.source !== "MANUAL" && (
+                              <VulnSourceBadge value={v.source} tool={v.externalScan?.tool ?? null} className="text-[9px]" />
+                            )}
+                          </span>
                         </Link>
                       </td>
                       <td className="hidden max-w-[180px] md:table-cell"><span className="block truncate font-mono text-[10px] text-muted">{v.surface ?? "—"}</span></td>
@@ -686,6 +721,106 @@ export default async function ApplicationDetailPage({
                 </tbody>
               </table>
             </div>
+          </div>
+
+          <div className="card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+              <div>
+                <p className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Paperclip className="h-4 w-4 text-teal-500" /> Hasil pemindaian pihak ketiga
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted">
+                  Unggah laporan Acunetix, Nessus, Burp, ZAP, dan sejenisnya. Berkas PDF ikut digabungkan ke laporan PDF
+                  aplikasi ini.
+                </p>
+              </div>
+              {staff && (
+                <ExternalScanForm
+                  fixedApp={{ id: app.id, name: app.name, opdName: app.opd.name }}
+                  back={`/applications/${app.id}?tab=pemindaian`}
+                  title="Unggah hasil pemindaian pihak ketiga"
+                  trigger={
+                    <button className="btn-outline btn-sm">
+                      <Upload className="h-3.5 w-3.5" /> Unggah hasil
+                    </button>
+                  }
+                />
+              )}
+            </div>
+            {app.externalScans.length === 0 ? (
+              <EmptyState
+                icon={Paperclip}
+                title="Belum ada hasil pemindaian eksternal"
+                description="Unggah laporan dari alat pihak ketiga agar tercatat dan masuk ke laporan PDF aplikasi."
+              />
+            ) : (
+              <div className="divide-y divide-line">
+                {app.externalScans.map((e) => (
+                  <div key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="chip text-[10px]">
+                          {EXTERNAL_SCAN_TOOL_META[e.tool]?.label ?? e.tool}
+                        </span>
+                        <span className="font-mono text-[10px] text-muted">{e.code}</span>
+                        {e.riskScore != null && <span className="chip text-[10px]">Risiko {e.riskScore}</span>}
+                      </div>
+                      <p className="mt-1 truncate text-[12.5px] font-medium text-fg">{e.title}</p>
+                      <p className="truncate text-[10.5px] text-muted">
+                        {formatDate(e.scanDate)} · {e.findingsCount} temuan ({e.criticalCount} kritis, {e.highCount} tinggi)
+                        · {e.fileName}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <a
+                        href={`/api/external-scans/${e.id}/file`}
+                        className="btn-ghost btn-sm"
+                        title={`Unduh ${e.fileName}`}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                      </a>
+                      {staff && (
+                        <ExternalScanEditForm
+                          back={`/applications/${app.id}?tab=pemindaian`}
+                          scan={{
+                            id: e.id,
+                            title: e.title,
+                            tool: e.tool,
+                            scanDate: e.scanDate ? e.scanDate.toISOString().slice(0, 10) : null,
+                            criticalCount: e.criticalCount,
+                            highCount: e.highCount,
+                            mediumCount: e.mediumCount,
+                            lowCount: e.lowCount,
+                            infoCount: e.infoCount,
+                            riskScore: e.riskScore,
+                            notes: e.notes,
+                            importedCount: e._count.vulnerabilities,
+                          }}
+                          trigger={
+                            <button className="btn-ghost btn-sm" title="Ubah metadata">
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          }
+                        />
+                      )}
+                      {isAdmin && (
+                        <form action={deleteExternalScan}>
+                          <input type="hidden" name="id" value={e.id} />
+                          <input type="hidden" name="back" value={`/applications/${app.id}?tab=pemindaian`} />
+                          <ConfirmSubmit
+                            message={`Hapus hasil pemindaian ${e.code}? Berkas akan dihapus permanen.`}
+                            className="btn-ghost btn-sm text-rose-500 hover:text-rose-600"
+                            title="Hapus hasil pemindaian"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </ConfirmSubmit>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

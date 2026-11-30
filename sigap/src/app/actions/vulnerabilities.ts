@@ -6,6 +6,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { canManage, requireStaff, requireUser } from "@/lib/auth";
 import { SLA_DAYS } from "@/lib/constants";
+import { recountExternalScan } from "@/lib/external-scan-sync";
 
 const createSchema = z.object({
   applicationId: z.string().min(1, "Aplikasi wajib dipilih"),
@@ -202,6 +203,8 @@ export async function setFindingDisposition(formData: FormData) {
           dueDate: new Date(Date.now() + (SLA_DAYS[severity] ?? 30) * 86400000),
         },
       });
+      // Keep the imported report's severity summary in sync with the finding.
+      await recountExternalScan(vuln.externalScanId);
     }
   }
 
@@ -219,6 +222,7 @@ export async function setFindingDisposition(formData: FormData) {
   revalidatePath(`/vulnerabilities/${id}`);
   revalidatePath("/vulnerabilities");
   revalidatePath("/settings/scanner");
+  revalidatePath("/external-scans");
   revalidatePath("/");
   redirect(`/vulnerabilities/${id}?ok=Disposisi temuan disimpan`);
 }
@@ -255,6 +259,7 @@ export async function deleteVulnerability(formData: FormData) {
   if (!vuln) redirect("/vulnerabilities?err=Temuan tidak ditemukan");
 
   await prisma.vulnerability.delete({ where: { id } });
+  await recountExternalScan(vuln.externalScanId);
   await prisma.activityLog.create({
     data: {
       action: "Kerentanan dihapus",
@@ -266,6 +271,7 @@ export async function deleteVulnerability(formData: FormData) {
     },
   });
   revalidatePath("/vulnerabilities");
+  revalidatePath("/external-scans");
   revalidatePath("/");
   redirect("/vulnerabilities?ok=Temuan berhasil dihapus");
 }

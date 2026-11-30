@@ -23,6 +23,13 @@ export const VULN_STATUS_META: Record<string, { label: string; className: string
   ACCEPTED: { label: "Risiko Diterima", className: "bg-zinc-500/10 text-zinc-600 ring-zinc-500/20 dark:text-zinc-400", dot: "bg-zinc-400" },
 };
 
+/** Where a vulnerability record originated. `EXTERNAL` = imported from an uploaded third-party report. */
+export const VULN_SOURCE_META: Record<string, { label: string; short: string; className: string }> = {
+  MANUAL: { label: "Temuan manual", short: "Manual", className: "bg-slate-500/10 text-slate-600 ring-slate-500/20 dark:text-slate-400" },
+  SCAN: { label: "Pemindai internal", short: "Internal", className: "bg-indigo-500/10 text-indigo-600 ring-indigo-500/20 dark:text-indigo-400" },
+  EXTERNAL: { label: "Pemindaian eksternal", short: "Eksternal", className: "bg-teal-500/10 text-teal-600 ring-teal-500/20 dark:text-teal-400" },
+};
+
 export const APP_STATUS_META: Record<string, { label: string; className: string; dot: string }> = {
   DRAFT: { label: "Draf", className: "bg-slate-500/10 text-slate-600 ring-slate-500/20 dark:text-slate-400", dot: "bg-slate-400" },
   SUBMITTED: { label: "Diajukan", className: "bg-indigo-500/10 text-indigo-600 ring-indigo-500/20 dark:text-indigo-400", dot: "bg-indigo-500" },
@@ -66,6 +73,23 @@ export const SCAN_PROFILE_META: Record<string, { label: string; description: str
     usesCbh: true,
   },
 };
+
+export const EXTERNAL_SCAN_TOOL_META: Record<string, { label: string; hint: string }> = {
+  ACUNETIX: { label: "Acunetix", hint: "Laporan Acunetix (PDF/HTML/XML)" },
+  NESSUS: { label: "Tenable Nessus", hint: "Ekspor Tenable Nessus (.nessus/PDF)" },
+  BURP: { label: "Burp Suite", hint: "HTML/XML report Burp Scanner" },
+  ZAP: { label: "OWASP ZAP", hint: "HTML/XML report ZAP" },
+  OPENVAS: { label: "OpenVAS / Greenbone", hint: "Laporan Greenbone" },
+  QUALYS: { label: "Qualys", hint: "Laporan Qualys VM" },
+  NIKTO: { label: "Nikto", hint: "Keluaran teks/JSON Nikto" },
+  OTHER: { label: "Lainnya", hint: "Alat pemindai lain" },
+};
+
+/** Batas ukuran satu berkas hasil pemindaian eksternal (15 MB). */
+export const EXTERNAL_SCAN_MAX_BYTES = 15 * 1024 * 1024;
+
+/** Nilai atribut `accept` untuk input berkas hasil pemindaian eksternal. */
+export const EXTERNAL_SCAN_ACCEPT = ".pdf,.html,.htm,.xml,.nessus,.json,.csv,.txt,.zip";
 
 export const ROLE_META: Record<string, { label: string; className: string }> = {
   SUPER_ADMIN: { label: "Super Admin", className: "bg-violet-500/10 text-violet-600 ring-violet-500/20 dark:text-violet-400" },
@@ -127,6 +151,7 @@ export const NAV_SECTIONS = [
     label: "Keamanan",
     items: [
       { href: "/scans", label: "Pemindaian", icon: "radar" },
+      { href: "/external-scans", label: "Pemindaian Eksternal", icon: "upload" },
       { href: "/assessments", label: "Asesmen", icon: "scan" },
       { href: "/certificates", label: "Sertifikat", icon: "award" },
       { href: "/opds", label: "Perangkat Daerah", icon: "building" },

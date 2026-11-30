@@ -10,7 +10,7 @@ const secret = new TextEncoder().encode(process.env.SESSION_SECRET ?? "sigap-dev
 const admin = await prisma.user.findFirst({ where: { role: "SUPER_ADMIN" } });
 if (!admin) throw new Error("no admin user");
 
-const token = await new SignJWT({ uid: admin.id })
+const token = await new SignJWT({ uid: admin.id, tv: admin.tokenVersion })
   .setProtectedHeader({ alg: "HS256" })
   .setIssuedAt()
   .setExpirationTime("7d")
@@ -34,6 +34,7 @@ const pages = [
   `/certificates/${cert.id}`,
   "/opds",
   "/reports",
+  "/external-scans",
   "/users",
   "/settings",
   "/notifications",
@@ -69,6 +70,7 @@ const assets = [
   { path: `/api/reports/application/${app.id}`, file: "app.pdf", type: "application/pdf" },
   { path: "/api/reports/applications", file: "apps.pdf", type: "application/pdf" },
   { path: "/api/reports/certificates", file: "certs.pdf", type: "application/pdf" },
+  { path: "/api/reports/external-scans", file: "ext-scans.pdf", type: "application/pdf" },
 ];
 
 const assetResults = [];

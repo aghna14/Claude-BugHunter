@@ -128,14 +128,6 @@ export default async function CertificatesPage({
                     loading="lazy"
                     className="w-full rounded-lg"
                   />
-                  <span
-                    className={cn(
-                      "absolute right-5 top-5 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide",
-                      activeCert ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300",
-                    )}
-                  >
-                    {activeCert ? "Aktif" : cert.status === "REVOKED" ? "Dicabut" : "Kedaluwarsa"}
-                  </span>
                 </div>
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -148,7 +140,10 @@ export default async function CertificatesPage({
                     <span className="shrink-0 font-mono text-[9px] text-muted">{cert.code}</span>
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[10px] text-muted">
-                    <span className="flex items-center gap-1"><Timer className="h-3 w-3" /> {days >= 0 ? `${days} hari lagi` : "Kedaluwarsa"}</span>
+                    <span className="flex items-center gap-1">
+                      <Timer className="h-3 w-3" />
+                      {activeCert ? `${days} hari lagi` : cert.status === "REVOKED" ? "Dicabut" : "Kedaluwarsa"}
+                    </span>
                     <span>{formatDate(cert.issuedAt, "d MMM yyyy")}</span>
                   </div>
                   <div className="mt-3 flex items-center gap-2">

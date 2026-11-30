@@ -16,7 +16,7 @@ import { requireUser, isStaff } from "@/lib/auth";
 import { OPEN_VULN_STATUSES, OWASP_CATEGORIES, SEVERITIES, SEVERITY_META, VULN_STATUS_META } from "@/lib/constants";
 import { cn, daysUntil, formatDate } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
-import { SeverityBadge, VulnStatusBadge } from "@/components/badges";
+import { SeverityBadge, VulnSourceBadge, VulnStatusBadge } from "@/components/badges";
 import { Pagination } from "@/components/pagination";
 import { EmptyState } from "@/components/empty-state";
 import { Modal } from "@/components/modal";
@@ -63,7 +63,7 @@ export default async function VulnerabilitiesPage({ searchParams }: { searchPara
     prisma.vulnerability.count({ where }),
     prisma.vulnerability.findMany({
       where,
-      include: { application: { include: { opd: true } } },
+      include: { application: { include: { opd: true } }, externalScan: { select: { tool: true } } },
       orderBy: { publishedAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
@@ -297,8 +297,11 @@ export default async function VulnerabilitiesPage({ searchParams }: { searchPara
                     <td className="max-w-[340px]">
                       <Link href={`/vulnerabilities/${v.id}`} className="group block">
                         <span className="block truncate text-[13px] font-medium text-fg group-hover:text-accent">{v.title}</span>
-                        <span className="mt-0.5 flex items-center gap-2 font-mono text-[10px] text-muted">
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-muted">
                           {v.code}
+                          {v.source !== "MANUAL" && (
+                            <VulnSourceBadge value={v.source} tool={v.externalScan?.tool ?? null} className="text-[9px]" />
+                          )}
                           <span className="font-sans text-muted/50">·</span>
                           <span className="truncate font-sans">{v.category.replace(/^A\d+:\d+\s*/, "")}</span>
                         </span>

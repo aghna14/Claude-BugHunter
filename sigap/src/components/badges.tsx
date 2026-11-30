@@ -2,11 +2,16 @@ import { cn } from "@/lib/utils";
 import {
   APP_STATUS_META,
   ASSESSMENT_STATUS_META,
+  EXTERNAL_SCAN_TOOL_META,
   ROLE_META,
   SCAN_STATUS_META,
   SEVERITY_META,
+  VULN_SOURCE_META,
   VULN_STATUS_META,
 } from "@/lib/constants";
+import { Radar, Upload, PenLine, type LucideIcon } from "lucide-react";
+
+const SOURCE_ICON: Record<string, LucideIcon> = { MANUAL: PenLine, SCAN: Radar, EXTERNAL: Upload };
 
 export function SeverityBadge({ value, className, dot = true }: { value: string; className?: string; dot?: boolean }) {
   const meta = SEVERITY_META[value] ?? SEVERITY_META.INFO;
@@ -24,6 +29,28 @@ export function VulnStatusBadge({ value, className }: { value: string; className
     <span className={cn("badge", meta.className, className)}>
       <span className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} />
       {meta.label}
+    </span>
+  );
+}
+
+/** Compact origin badge: manual, internal scanner, or imported external report. */
+export function VulnSourceBadge({
+  value,
+  tool,
+  className,
+}: {
+  value: string;
+  tool?: string | null;
+  className?: string;
+}) {
+  const meta = VULN_SOURCE_META[value] ?? VULN_SOURCE_META.MANUAL;
+  const Icon = SOURCE_ICON[value] ?? SOURCE_ICON.MANUAL;
+  const toolLabel = tool ? EXTERNAL_SCAN_TOOL_META[tool]?.label ?? tool : null;
+  return (
+    <span className={cn("badge", meta.className, className)} title={toolLabel ? `${meta.label} · ${toolLabel}` : meta.label}>
+      <Icon className="h-3 w-3" />
+      {meta.short}
+      {toolLabel ? <span className="opacity-70">· {toolLabel}</span> : null}
     </span>
   );
 }

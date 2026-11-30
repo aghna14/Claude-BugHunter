@@ -42,6 +42,13 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@react-pdf/renderer", "qrcode", "sharp", "playwright"],
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts", "date-fns"],
+    // External scan result uploads (e.g. an Acunetix PDF) go through a Server
+    // Action as multipart/form-data. The default 1 MB body cap is too small for
+    // report PDFs, so raise it above EXTERNAL_SCAN_MAX_BYTES (15 MB) with room
+    // for multipart overhead.
+    serverActions: {
+      bodySizeLimit: "16mb",
+    },
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
