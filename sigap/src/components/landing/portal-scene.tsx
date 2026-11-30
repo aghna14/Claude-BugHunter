@@ -288,38 +288,49 @@ function makeGuard(
   const skinMat = tm(
     new T.MeshStandardMaterial({ color: 0xd6a276, roughness: 0.75, metalness: 0.05 }),
   );
+  // Hansip / Linmas uniform: moss-green shirt and trousers.
   const shirtMat = tm(
     new T.MeshStandardMaterial({
-      color: 0x1a2350,
-      roughness: 0.5,
-      metalness: 0.35,
-      emissive: 0x0b1230,
-      emissiveIntensity: 0.4,
+      color: 0x2f6f3e,
+      roughness: 0.62,
+      metalness: 0.18,
+      emissive: 0x102d18,
+      emissiveIntensity: 0.5,
     }),
   );
   const pantsMat = tm(
-    new T.MeshStandardMaterial({ color: 0x0a0f22, roughness: 0.7, metalness: 0.25 }),
+    new T.MeshStandardMaterial({
+      color: 0x1d4527,
+      roughness: 0.72,
+      metalness: 0.15,
+      emissive: 0x0a1d10,
+      emissiveIntensity: 0.35,
+    }),
   );
   const capMat = tm(
     new T.MeshStandardMaterial({
-      color: 0x0a1024,
-      roughness: 0.45,
-      metalness: 0.5,
-      emissive: 0x1a2456,
-      emissiveIntensity: 0.35,
+      color: 0x2a6338,
+      roughness: 0.5,
+      metalness: 0.3,
+      emissive: 0x0f2a16,
+      emissiveIntensity: 0.45,
     }),
   );
   const darkMat = tm(
     new T.MeshStandardMaterial({ color: 0x02030a, roughness: 0.6, metalness: 0.4 }),
   );
-  const badgeMat = tm(new T.MeshBasicMaterial({ color: 0x8fe9ff }));
-  const bandMat = tm(
-    new T.MeshBasicMaterial({
-      color: 0x22d3ee,
-      transparent: true,
-      opacity: 0.85,
-      side: T.DoubleSide,
+  // Gold insignia (chest badge + cap emblem).
+  const badgeMat = tm(
+    new T.MeshStandardMaterial({
+      color: 0xf2c14e,
+      roughness: 0.34,
+      metalness: 0.75,
+      emissive: 0x3a2a00,
+      emissiveIntensity: 0.35,
     }),
+  );
+  const bandMat = tm(
+    new T.MeshStandardMaterial({ color: 0x0c1a10, roughness: 0.5, metalness: 0.4 }),
   );
 
   const root = new T.Group();
@@ -345,6 +356,9 @@ function makeGuard(
   const belt = new T.Mesh(tr(new T.CylinderGeometry(0.176, 0.176, 0.08, 14)), darkMat);
   belt.position.set(0, 0.85, 0);
   body.add(belt);
+  const buckle = new T.Mesh(tr(new T.BoxGeometry(0.07, 0.055, 0.02)), badgeMat);
+  buckle.position.set(0, 0.85, 0.172);
+  body.add(buckle);
   const badge = new T.Mesh(tr(new T.BoxGeometry(0.08, 0.1, 0.02)), badgeMat);
   badge.position.set(0.13, 1.33, 0.16);
   body.add(badge);
@@ -381,15 +395,19 @@ function makeGuard(
   );
   capCrown.position.set(0, 1.71, 0);
   body.add(capCrown);
-  const brim = new T.Mesh(tr(new T.BoxGeometry(0.28, 0.028, 0.18)), capMat);
-  brim.position.set(0, 1.69, 0.13);
+  const brim = new T.Mesh(tr(new T.BoxGeometry(0.29, 0.03, 0.19)), darkMat);
+  brim.position.set(0, 1.685, 0.135);
   body.add(brim);
   const band = new T.Mesh(
-    tr(new T.CylinderGeometry(0.152, 0.152, 0.04, 18, 1, true)),
+    tr(new T.CylinderGeometry(0.153, 0.153, 0.05, 18, 1, true)),
     bandMat,
   );
-  band.position.set(0, 1.66, 0);
+  band.position.set(0, 1.655, 0);
   body.add(band);
+  // Gold cap emblem on the front of the peaked cap.
+  const capEmblem = new T.Mesh(tr(new T.BoxGeometry(0.07, 0.075, 0.02)), badgeMat);
+  capEmblem.position.set(0, 1.72, 0.146);
+  body.add(capEmblem);
 
   return { root, body, leftArm, rightArm, head };
 }
