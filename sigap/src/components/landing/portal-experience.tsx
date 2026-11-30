@@ -186,7 +186,7 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
     setSheetOpen(false);
     setPhase("opening");
     clearTimer();
-    speak("Selamat datang di Diskominfo Ciamis.");
+    speak("Selamat datang di Aplikasi Linmas Diskominfo Ciamis.");
     timer.current = setTimeout(() => setPhase("inside"), reduced ? 450 : 2650);
   }, [phase, reduced, clearTimer, speak]);
 
@@ -196,7 +196,7 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
     setChipHover(null);
     setSceneHover(null);
     setPhase("sealed");
-    speak("Terima kasih sudah berkunjung di Diskominfo Ciamis.");
+    speak("Terima kasih sudah berkunjung di Aplikasi Linmas Diskominfo Ciamis.");
   }, [clearTimer, speak]);
 
   const select = useCallback((index: number | null) => {
@@ -462,8 +462,8 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
                       style={
                         active
                           ? {
-                              boxShadow: `0 0 0 1px ${service.accentCss}55, 0 18px 40px -20px ${service.accentCss}`,
-                            }
+                            boxShadow: `0 0 0 1px ${service.accentCss}55, 0 18px 40px -20px ${service.accentCss}`,
+                          }
                           : undefined
                       }
                     >
