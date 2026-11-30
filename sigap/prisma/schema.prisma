@@ -169,8 +169,19 @@ model Application {
   opd              Opd           @relation(fields: [opdId], references: [id], onDelete: Cascade)
   assessments      Assessment[]
   vulnerabilities  Vulnerability[]
+  findingRules     FindingRule[]
   certificate      Certificate?
   scanJobs         ScanJob[]
+  // Scheduled re-scanning (Phase 1). Off by default so existing applications
+  // behave exactly as before until a staff member opts in.
+  scanEnabled      Boolean       @default(false)
+  scanProfile      ScanProfile   @default(DEEP)
+  scanIntervalHours Int          @default(168)
+  scanNextAt       DateTime?
+  scanLastAt       DateTime?
+  /// Per-application opt-in for active (payload-sending) testing. Even with the
+  /// global toggle on, a scan will not send injection payloads unless this is true.
+  allowActiveScan  Boolean       @default(false)
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
@@ -242,6 +253,29 @@ model Vulnerability {
   @@index([publishedAt])
   @@index([fingerprint])
   @@index([scanJobId])
+}
+
+/// Per-application disposition/tuning rule keyed by a finding fingerprint. The
+/// scanner applies these so a false-positive/risk-accepted finding is not
+/// recreated on later scans and a severity override sticks across scans.
+model FindingRule {
+  id               String      @id @default(cuid())
+  applicationId    String
+  application      Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fingerprint      String
+  title            String?
+  /// SUPPRESS (false positive) | ACCEPT (risk accepted) | SEVERITY (tuning).
+  action           String
+  severityOverride Severity?
+  note             String?     @db.Text
+  createdById      String?
+  createdByName    String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@unique([applicationId, fingerprint])
+  @@index([applicationId])
+  @@index([action])
 }
 
 model Certificate {
@@ -341,15 +375,63 @@ model Report {
   @@index([generatedAt])
 }
 
+/// Singleton row (id = "global") that controls which deep-scan modules run and
+/// how aggressively they probe. Managed only by SUPER_ADMIN.
+model ScannerConfig {
+  id               String   @id @default("global")
+  enableSecrets    Boolean  @default(true)
+  enablePlatform   Boolean  @default(true)
+  enableOpenapi    Boolean  @default(true)
+  enableRedirect   Boolean  @default(true)
+  enableAuthReplay Boolean  @default(false)
+  maxJsBundles     Int      @default(15)
+  maxProbes        Int      @default(60)
+  requestDelayMs   Int      @default(120)
+  canaryHost       String   @default("sigap-canary.invalid")
+  // Passive login-page hardening hints (read-only; never attempts a login).
+  enableLoginHardening Boolean @default(true)
+  // Phase 1: Nuclei template engine (opt-in; no-op when the binary is absent).
+  enableNuclei     Boolean  @default(false)
+  nucleiBin        String   @default("nuclei")
+  nucleiSeverities String   @default("critical,high,medium")
+  nucleiTags       String   @default("")
+  nucleiTimeoutSec Int      @default(120)
+  // Phase 1: scheduled re-scanning driven by the in-process scheduler.
+  enableSchedule   Boolean  @default(false)
+  scheduleTickMinutes Int   @default(15)
+  // Phase 3: crawler + form handling (feeds active testing).
+  enableCrawl      Boolean  @default(false)
+  crawlMaxPages    Int      @default(40)
+  crawlMaxDepth    Int      @default(3)
+  // Phase 4: active injection testing (requires per-application opt-in too).
+  enableActiveTesting Boolean @default(false)
+  activeMaxProbes  Int      @default(80)
+  // Phase 5: authenticated scanning (login -> crawl -> test).
+  enableAuthScan   Boolean  @default(false)
+  // Phase 6: headless browser (DOM-XSS / SPA). Requires Playwright Chromium.
+  enableHeadless   Boolean  @default(false)
+  updatedById      String?
+  updatedAt        DateTime @updatedAt
+  createdAt        DateTime @default(now())
+}
+
 model ScanJob {
   id            String        @id @default(cuid())
   code          String        @unique
   status        ScanStatus    @default(QUEUED)
   profile       ScanProfile   @default(STANDARD)
+  // MANUAL | SCHEDULED | VERIFY — how the job was started. Additive: existing
+  // rows default to MANUAL.
+  purpose       String        @default("MANUAL")
   target        String
   engine        String        @default("builtin")
   options       String?       @db.Text
   summary       String?       @db.Text
+  // JSON snapshot of the findings detected in this run. Used for cross-scan
+  // diffing and to auto-verify findings that no longer reproduce.
+  snapshot      String?       @db.Text
+  previousJobId String?
+  verifiedCount Int           @default(0)
   log           String?       @db.Text
   error         String?       @db.Text
   findingsCount Int           @default(0)

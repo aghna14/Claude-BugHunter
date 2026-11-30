@@ -61,7 +61,8 @@ export const SCAN_PROFILE_META: Record<string, { label: string; description: str
   },
   DEEP: {
     label: "Mendalam",
-    description: "Standar + pemetaan permukaan serangan Claude-BugHunter (engine/recon.py).",
+    description:
+      "Standar + pemetaan permukaan Claude-BugHunter + modul konfirmasi (kredensial, platform, OpenAPI auth, open redirect, IDOR/BOLA bila diaktifkan).",
     usesCbh: true,
   },
 };
@@ -137,6 +138,7 @@ export const NAV_SECTIONS = [
       { href: "/reports", label: "Laporan", icon: "file-text" },
       { href: "/users", label: "Pengguna", icon: "users" },
       { href: "/settings", label: "Pengaturan", icon: "settings" },
+      { href: "/settings/scanner", label: "Konfigurasi Pemindai", icon: "sliders" },
     ],
   },
 ];

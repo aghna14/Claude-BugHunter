@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BadgeCheck,
   Bell,
   Building2,
@@ -16,9 +17,11 @@ import {
   Save,
   Server,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   UserRound,
 } from "lucide-react";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { ROLE_META } from "@/lib/constants";
@@ -200,6 +203,20 @@ export default async function SettingsPage() {
         </div>
 
         <div className="space-y-4 xl:col-span-4">
+          {user.role === "SUPER_ADMIN" && (
+            <section className="card border-violet-500/30 bg-violet-500/[0.04] p-5">
+              <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+                <SlidersHorizontal className="h-4 w-4 text-violet-500" /> Administrasi Sistem
+              </h2>
+              <p className="text-[11px] leading-relaxed text-muted">
+                Atur modul pemindaian mandalam (kredensial, platform, OpenAPI auth, open redirect, IDOR/BOLA) dan batas probing.
+              </p>
+              <Link href="/settings/scanner" className="btn-outline mt-3 flex w-full items-center justify-center gap-1.5">
+                Konfigurasi Pemindai <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </section>
+          )}
+
           <section className="card p-5">
             <h2 className="mb-1 text-sm font-semibold">Ringkasan Akun</h2>
             <p className="text-[11px] text-muted">Data keanggotaan Anda pada SIGAP.</p>

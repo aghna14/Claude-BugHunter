@@ -25,6 +25,7 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   UserCog,
   Users,
   X,
@@ -69,6 +70,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   "file-text": FileText,
   users: Users,
   settings: Settings,
+  sliders: SlidersHorizontal,
 };
 
 const notifTone: Record<string, string> = {
@@ -118,6 +120,7 @@ export function AppShell({
     items: section.items.filter((item) => {
       if (user.role === "OPD" && (item.href === "/users" || item.href === "/opds")) return false;
       if (user.role !== "SUPER_ADMIN" && user.role !== "ADMIN" && item.href === "/users") return false;
+      if (item.href === "/settings/scanner" && user.role !== "SUPER_ADMIN") return false;
       return true;
     }),
   }));

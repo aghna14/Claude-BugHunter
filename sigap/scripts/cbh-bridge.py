@@ -77,6 +77,7 @@ def main() -> int:
                 "vuln_class": vuln_class,
                 "source": item.get("source") or "",
                 "note": item.get("note") or "",
+                "evidence": item.get("evidence") or "",
             }
         )
 

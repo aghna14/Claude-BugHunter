@@ -118,6 +118,8 @@ export type SafeResponse = {
   finalUrl: string;
   chain: string[];
   truncated: boolean;
+  /** Raw Set-Cookie headers from the final response (empty when none). */
+  setCookies: string[];
 };
 
 const DEFAULT_UA = "SIGAP-SecurityScanner/1.0 (+Diskominfo Ciamis; authorized assessment)";
@@ -128,14 +130,48 @@ const DEFAULT_UA = "SIGAP-SecurityScanner/1.0 (+Diskominfo Ciamis; authorized as
  */
 export async function safeGet(
   rawUrl: string,
-  opts: { timeoutMs?: number; maxBytes?: number; headers?: Record<string, string>; method?: string; maxRedirects?: number } = {},
+  opts: {
+    timeoutMs?: number;
+    maxBytes?: number;
+    headers?: Record<string, string>;
+    method?: string;
+    maxRedirects?: number;
+    /**
+     * When the request carries credentials (Cookie/Authorization), a redirect to
+     * another origin would leak them. With lockOrigin, any hop that leaves the
+     * starting origin throws instead of being followed.
+     */
+    lockOrigin?: boolean;
+    /** Form-encoded / JSON body for a POST (login flows). */
+    body?: string;
+    /** When false, a 3xx response is returned as-is instead of being followed. */
+    followRedirect?: boolean;
+  } = {},
 ): Promise<SafeResponse> {
-  const { timeoutMs = 15000, maxBytes = 512 * 1024, headers = {}, method = "GET", maxRedirects = 3 } = opts;
+  const {
+    timeoutMs = 15000,
+    maxBytes = 512 * 1024,
+    headers = {},
+    method = "GET",
+    maxRedirects = 3,
+    lockOrigin = false,
+    body,
+    followRedirect = true,
+  } = opts;
   const chain: string[] = [];
   let current = rawUrl;
+  let origin = "";
+  try {
+    origin = new URL(rawUrl).origin;
+  } catch {
+    /* assertScannableUrl below reports the real error */
+  }
 
   for (let hop = 0; hop <= maxRedirects; hop++) {
     const url = await assertScannableUrl(current);
+    if (lockOrigin && origin && url.origin !== origin) {
+      throw new Error(`Redirect lintas-origin ke ${url.origin} diblokir saat membawa kredensial.`);
+    }
     chain.push(url.toString());
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -146,12 +182,16 @@ export async function safeGet(
         redirect: "manual",
         signal: controller.signal,
         headers: { "user-agent": DEFAULT_UA, accept: "*/*", ...headers },
+        ...(body !== undefined ? { body } : {}),
       });
     } finally {
       clearTimeout(timer);
     }
 
-    if ([301, 302, 303, 307, 308].includes(res.status)) {
+    const rawSetCookie = (res.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie;
+    const setCookies = typeof rawSetCookie === "function" ? rawSetCookie.call(res.headers) : [];
+
+    if (followRedirect && [301, 302, 303, 307, 308].includes(res.status)) {
       const loc = res.headers.get("location");
       await res.body?.cancel().catch(() => {});
       if (!loc) throw new Error(`Redirect tanpa header Location dari ${url.toString()}`);
@@ -179,12 +219,88 @@ export async function safeGet(
         }
       }
     }
-    const body = Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8");
+    const text = Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8");
     const headerObj: Record<string, string> = {};
     res.headers.forEach((v, k) => {
       headerObj[k.toLowerCase()] = headerObj[k.toLowerCase()] ? `${headerObj[k.toLowerCase()]}, ${v}` : v;
     });
-    return { status: res.status, headers: headerObj, body, finalUrl: url.toString(), chain, truncated };
+    return { status: res.status, headers: headerObj, body: text, finalUrl: url.toString(), chain, truncated, setCookies };
   }
   throw new Error(`Terlalu banyak redirect (> ${maxRedirects}) saat memindai ${rawUrl}`);
+}
+
+function headerObject(headers: Headers): Record<string, string> {
+  const out: Record<string, string> = {};
+  headers.forEach((v, k) => {
+    const key = k.toLowerCase();
+    out[key] = out[key] ? `${out[key]}, ${v}` : v;
+  });
+  return out;
+}
+
+export type ProbeResponse = {
+  status: number;
+  headers: Record<string, string>;
+  location: string | null;
+  body: string;
+  finalUrl: string;
+  truncated: boolean;
+};
+
+/**
+ * Single request that NEVER follows a redirect. Used by confirmation checks that
+ * need to inspect the Location header itself (open redirect) and by the OpenAPI
+ * auth sweep, where following a 302 to /login would hide the server's real answer.
+ *
+ * The target URL is still SSRF-validated before the request.
+ */
+export async function probeOnce(
+  rawUrl: string,
+  opts: { timeoutMs?: number; maxBytes?: number; headers?: Record<string, string>; method?: string } = {},
+): Promise<ProbeResponse> {
+  const { timeoutMs = 12000, maxBytes = 256 * 1024, headers = {}, method = "GET" } = opts;
+  const url = await assertScannableUrl(rawUrl);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(url.toString(), {
+      method,
+      redirect: "manual",
+      signal: controller.signal,
+      headers: { "user-agent": DEFAULT_UA, accept: "*/*", ...headers },
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const reader = res.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let truncated = false;
+  if (reader) {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength;
+        if (total > maxBytes) {
+          chunks.push(value.slice(0, Math.max(0, maxBytes - (total - value.byteLength))));
+          truncated = true;
+          await reader.cancel().catch(() => {});
+          break;
+        }
+        chunks.push(value);
+      }
+    }
+  }
+  const body = Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8");
+  return {
+    status: res.status,
+    headers: headerObject(res.headers),
+    location: res.headers.get("location"),
+    body,
+    finalUrl: url.toString(),
+    truncated,
+  };
 }

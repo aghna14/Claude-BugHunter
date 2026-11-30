@@ -6,6 +6,7 @@ import {
   Award,
   Boxes,
   Building2,
+  CalendarClock,
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
@@ -20,6 +21,7 @@ import {
   Phone,
   Radar,
   RefreshCw,
+  Save,
   ScanSearch,
   Send,
   ShieldAlert,
@@ -52,6 +54,7 @@ import { CopyButton } from "@/components/copy-button";
 import { EmptyState } from "@/components/empty-state";
 import { reviewApplication, submitApplication, deleteApplication } from "@/app/actions/applications";
 import { issueCertificate } from "@/app/actions/certificates";
+import { startVerificationScan, updateScanSchedule } from "@/app/actions/scans";
 
 export default async function ApplicationDetailPage({
   params,
@@ -550,18 +553,88 @@ export default async function ApplicationDetailPage({
               </p>
             </div>
             {staff && (
-              <ScanForm
-                fixedApp={{ id: app.id, name: app.name, opdName: app.opd.name, url: app.url }}
-                back={`/applications/${app.id}`}
-                title="Pemindaian keamanan"
-                trigger={
-                  <button className="btn-primary btn-sm">
-                    <Radar className="h-3.5 w-3.5" /> Jalankan Pemindaian
+              <div className="flex flex-wrap items-center gap-2">
+                <form action={startVerificationScan}>
+                  <input type="hidden" name="applicationId" value={app.id} />
+                  <input type="hidden" name="back" value={`/applications/${app.id}?tab=pemindaian`} />
+                  <button
+                    className="btn-outline btn-sm"
+                    title="Jalankan ulang dan tutup otomatis temuan yang tidak lagi terdeteksi"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" /> Verifikasi Perbaikan
                   </button>
-                }
-              />
+                </form>
+                <ScanForm
+                  fixedApp={{ id: app.id, name: app.name, opdName: app.opd.name, url: app.url }}
+                  back={`/applications/${app.id}`}
+                  title="Pemindaian keamanan"
+                  trigger={
+                    <button className="btn-primary btn-sm">
+                      <Radar className="h-3.5 w-3.5" /> Jalankan Pemindaian
+                    </button>
+                  }
+                />
+              </div>
             )}
           </div>
+
+          {isAdmin && (
+            <div className="card p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="flex items-center gap-1.5 text-sm font-semibold">
+                    <CalendarClock className="h-4 w-4 text-teal-500" /> Jadwal pemindaian otomatis
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    Hanya berjalan bila penjadwal global diaktifkan Super Admin di{" "}
+                    <Link href="/settings/scanner" className="text-accent hover:underline">Konfigurasi Pemindai</Link>.
+                  </p>
+                </div>
+                <span className={cn("badge", app.scanEnabled ? "bg-emerald-500/10 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400" : "bg-slate-500/10 text-slate-600 ring-slate-500/20 dark:text-slate-400")}>
+                  {app.scanEnabled ? "Aktif" : "Nonaktif"}
+                </span>
+              </div>
+              <form action={updateScanSchedule} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <input type="hidden" name="applicationId" value={app.id} />
+                <input type="hidden" name="back" value={`/applications/${app.id}?tab=pemindaian`} />
+                <label className="flex items-center gap-2 self-end text-xs text-fg">
+                  <input type="checkbox" name="scanEnabled" defaultChecked={app.scanEnabled} /> Aktifkan jadwal
+                </label>
+                <label className="flex items-center gap-2 self-end text-xs text-fg">
+                  <input type="checkbox" name="allowActiveScan" defaultChecked={app.allowActiveScan} /> Izinkan uji aktif
+                </label>
+                <div>
+                  <label className="label">Profil</label>
+                  <select name="scanProfile" defaultValue={app.scanProfile} className="input">
+                    {Object.entries(SCAN_PROFILE_META).map(([key, meta]) => (
+                      <option key={key} value={key}>{meta.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Interval</label>
+                  <select name="scanIntervalHours" defaultValue={String(app.scanIntervalHours)} className="input">
+                    <option value="24">Setiap hari</option>
+                    <option value="72">Setiap 3 hari</option>
+                    <option value="168">Mingguan</option>
+                    <option value="720">Bulanan</option>
+                  </select>
+                </div>
+                <div className="flex items-end">
+                  <button className="btn-outline btn-sm w-full">
+                    <Save className="h-3.5 w-3.5" /> Simpan Jadwal
+                  </button>
+                </div>
+              </form>
+              {app.scanEnabled && app.scanNextAt && (
+                <p className="mt-2 text-[10px] text-muted">
+                  Pemindaian berikutnya: {formatDateTime(app.scanNextAt)}
+                  {app.scanLastAt ? ` · terakhir ${formatDateTime(app.scanLastAt)}` : ""}
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="card overflow-hidden">
             <div className="table-wrap">
               <table className="table">

@@ -1,6 +1,7 @@
 import "server-only";
 
 import crypto from "node:crypto";
+import net from "node:net";
 import tls from "node:tls";
 import { safeGet, type SafeResponse } from "./ssrf";
 import type { Finding, ScanProfile, Severity } from "./types";
@@ -12,6 +13,22 @@ function worst(a: Severity, b: Severity): Severity {
 
 export function fingerprintOf(...parts: string[]): string {
   return crypto.createHash("sha1").update(parts.join("|")).digest("hex").slice(0, 32);
+}
+
+/**
+ * Append a path segment to a target URL without losing its query string.
+ * String concatenation broke when the target already had `?param=value`
+ * (the segment landed inside the last query value). Keeping the pathname and
+ * search intact makes probing a URL such as `?next=/dashboard` behave sanely.
+ */
+export function appendPath(base: string, segment: string): string {
+  try {
+    const url = new URL(base);
+    url.pathname = `${url.pathname.replace(/\/+$/, "")}${segment.startsWith("/") ? segment : `/${segment}`}`;
+    return url.toString();
+  } catch {
+    return `${base.replace(/\/+$/, "")}${segment.startsWith("/") ? segment : `/${segment}`}`;
+  }
 }
 
 export type CheckContext = {
@@ -288,6 +305,50 @@ function analyseCookies(res: SafeResponse): Finding[] {
   return out;
 }
 
+function fetchErrorDetail(e: unknown): string {
+  const err = e as { cause?: { code?: string; message?: string }; code?: string; message?: string };
+  // Dual-stack connect failures surface as an AggregateError one level down.
+  const agg = err?.cause as unknown as { errors?: Array<{ code?: string; message?: string }> };
+  const nested = agg?.errors?.[0];
+  const code = err?.cause?.code ?? nested?.code ?? err?.code;
+  const causeMessage = err?.cause?.message ?? nested?.message;
+  const base = err?.message || "fetch failed";
+  const parts = [base];
+  if (code) parts.push(code);
+  if (causeMessage && causeMessage !== base) parts.push(causeMessage);
+  return parts.join(" · ");
+}
+
+/**
+ * Turn a failed HTTPS handshake into a human-readable reason. Node's fetch only
+ * exposes "fetch failed" and hides the real cause under `error.cause`, which made
+ * an expired certificate look like an unreachable host.
+ */
+function tlsErrorReason(e: unknown): string | null {
+  const err = e as { cause?: { code?: string; message?: string }; code?: string; message?: string };
+  const code = err?.cause?.code ?? err?.code ?? "";
+  const text = `${err?.cause?.message ?? ""} ${err?.message ?? ""}`;
+  if (code === "CERT_HAS_EXPIRED" || /certificate has expired/i.test(text)) {
+    return "Sertifikat TLS target sudah kedaluwarsa (CERT_HAS_EXPIRED).";
+  }
+  if (code === "CERT_NOT_YET_VALID" || /not yet valid/i.test(text)) {
+    return "Sertifikat TLS belum berlaku (CERT_NOT_YET_VALID).";
+  }
+  if (code === "DEPTH_ZERO_SELF_SIGNED_CERT" || /self[- ]signed certificate/i.test(text)) {
+    return "Sertifikat TLS bersifat self-signed sehingga tidak dipercaya.";
+  }
+  if (code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" || /unable to verify the first certificate/i.test(text)) {
+    return "Rantai sertifikat TLS tidak dapat diverifikasi (UNABLE_TO_VERIFY_LEAF_SIGNATURE).";
+  }
+  if (code === "ERR_TLS_CERT_ALTNAME_INVALID" || /altnames/i.test(text)) {
+    return "Nama host tidak cocok dengan nama pada sertifikat TLS (hostname mismatch).";
+  }
+  if (typeof code === "string" && code.startsWith("CERT_")) {
+    return `Sertifikat TLS tidak valid (${code}).`;
+  }
+  return null;
+}
+
 async function analyseTls(target: string, log: (m: string) => void): Promise<Finding[]> {
   const url = new URL(target);
   if (url.protocol !== "https:") return [];
@@ -302,7 +363,7 @@ async function analyseTls(target: string, log: (m: string) => void): Promise<Fin
       }
     };
     try {
-      const socket = tls.connect({ host, port, servername: host, rejectUnauthorized: false, timeout: 8000 }, () => {
+      const socket = tls.connect({ host, port, servername: net.isIP(host) ? undefined : host, rejectUnauthorized: false, timeout: 8000 }, () => {
         const cert = socket.getPeerCertificate();
         socket.end();
         if (!cert || !cert.valid_to) return finish([]);
@@ -353,13 +414,13 @@ async function analyseTls(target: string, log: (m: string) => void): Promise<Fin
 
 async function analyseSensitiveFiles(ctx: CheckContext): Promise<Finding[]> {
   const out: Finding[] = [];
-  const baseline = await safeGet(`${ctx.target.replace(/\/$/, "")}/__sigap_probe_${Date.now()}`, { timeoutMs: 8000, maxBytes: 4096 });
+  const baseline = await safeGet(appendPath(ctx.target, `/__sigap_probe_${Date.now()}`), { timeoutMs: 8000, maxBytes: 4096 });
   const spaCatchAll = baseline.status === 200 && (baseline.headers["content-type"] ?? "").includes("html");
   if (spaCatchAll) ctx.log("Target mengembalikan 200 untuk semua path (SPA catch-all) — verifikasi berkas sensitif memakai signature konten.");
 
   for (const probe of SENSITIVE_PATHS) {
     try {
-      const res = await safeGet(`${ctx.target.replace(/\/$/, "")}${probe.path}`, { timeoutMs: 8000, maxBytes: 128 * 1024 });
+      const res = await safeGet(appendPath(ctx.target, probe.path), { timeoutMs: 8000, maxBytes: 128 * 1024 });
       if (res.status !== 200) continue;
       const ctype = res.headers["content-type"] ?? "";
       const isHtml = ctype.includes("html");
@@ -454,7 +515,7 @@ async function analyseErrorLeakage(ctx: CheckContext): Promise<Finding[]> {
         maxBytes: 256 * 1024,
       });
       // Inject into path too (some frameworks reflect path errors).
-      const pathRes = res.status >= 400 ? await safeGet(`${ctx.target.replace(/\/$/, "")}/${encodeURIComponent(p)}`, { timeoutMs: 10000, maxBytes: 256 * 1024 }) : null;
+      const pathRes = res.status >= 400 ? await safeGet(appendPath(ctx.target, `/${encodeURIComponent(p)}`), { timeoutMs: 10000, maxBytes: 256 * 1024 }) : null;
       for (const body of [res.body, pathRes?.body ?? ""]) {
         for (const sig of signatures) {
           if (sig.re.test(body)) {
@@ -540,12 +601,49 @@ export async function runBuiltinChecks(ctx: CheckContext): Promise<Finding[]> {
   const findings: Finding[] = [];
   ctx.log(`Menghubungi target ${ctx.target} ...`);
 
-  let base: SafeResponse;
+  let base: SafeResponse | null = null;
   try {
     base = await safeGet(ctx.target, { timeoutMs: 15000, maxBytes: 512 * 1024 });
   } catch (e) {
-    throw new Error(`Target tidak dapat dijangkau: ${(e as Error).message}`);
+    const tlsReason = tlsErrorReason(e);
+    if (!tlsReason) {
+      throw new Error(`Target tidak dapat dijangkau: ${fetchErrorDetail(e)}`);
+    }
+    ctx.log(`Koneksi HTTPS ditolak: ${tlsReason}`);
+
+    // A raw TLS probe ignores verification, so it can still read the peer
+    // certificate even though `fetch` refused the handshake.
+    const certFindings = await analyseTls(ctx.target, ctx.log);
+    const isExpiry = /kedaluwarsa|belum berlaku|expired|not yet valid/i.test(tlsReason);
+    if (isExpiry && certFindings.length) {
+      // analyseTls already yields a precise certificate finding for this case.
+      findings.push(...certFindings);
+    } else {
+      // The certificate could not be trusted for another reason (self-signed,
+      // broken chain, hostname mismatch). Record the rejection cause explicitly
+      // so it is never lost behind an unrelated "expiring soon" note.
+      findings.push({
+        fingerprint: fingerprintOf("tls", "untrusted"),
+        title: "Sertifikat TLS tidak dapat dipercaya",
+        category: "A02:2021 Cryptographic Failures",
+        cwe: "CWE-295",
+        severity: "MEDIUM",
+        surface: ctx.target,
+        description: tlsReason,
+        impact: "Klien tidak dapat memverifikasi identitas server, sehingga lalu lintas rentan terhadap penyadapan aktif.",
+        evidence: tlsReason,
+        remediation: "Terbitkan ulang sertifikat TLS dari CA tepercaya, lengkapi rantai sertifikat, dan pastikan nama host sesuai.",
+        reference: "https://owasp.org/www-project-top-ten/",
+        tags: ["tls", "transport"],
+      });
+      // Keep any additional certificate detail (e.g. it is also expiring soon).
+      findings.push(...certFindings);
+    }
+    ctx.log("Pemeriksaan lain yang membutuhkan respons HTTPS dilewati karena handshake gagal.");
+    return findings;
   }
+  if (!base) return findings;
+
   ctx.log(`Respons dasar: HTTP ${base.status} (${base.headers["content-type"] ?? "tanpa content-type"})${base.chain.length > 1 ? ` · ${base.chain.length} hop redirect` : ""}`);
 
   findings.push(...analysePlainHttp(ctx));

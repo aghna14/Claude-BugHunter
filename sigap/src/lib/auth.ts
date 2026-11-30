@@ -91,6 +91,13 @@ export async function requireStaff() {
   return user;
 }
 
+/** Super Admin only (scanner configuration, platform-wide controls). */
+export async function requireSuperAdmin() {
+  const user = await requireUser();
+  if (user.role !== "SUPER_ADMIN") redirect("/");
+  return user;
+}
+
 export function isStaff(role: string) {
   return role === "SUPER_ADMIN" || role === "ADMIN" || role === "AUDITOR";
 }

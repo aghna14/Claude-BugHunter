@@ -9,3 +9,8 @@ build
 next-env.d.ts
 .DS_Store
 /public/reports
+# Local dev-server output (detached run)
+.dev-server.log
+# Nuclei binary + 14k templates are installed repo-local for runtime use only;
+# they are large (~300 MB) and must not be committed.
+/tools/nuclei

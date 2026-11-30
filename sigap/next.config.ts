@@ -39,7 +39,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["@react-pdf/renderer", "qrcode", "sharp"],
+  serverExternalPackages: ["@react-pdf/renderer", "qrcode", "sharp", "playwright"],
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts", "date-fns"],
   },

@@ -42,6 +42,15 @@ type CbhItem = {
   vuln_class?: string;
   source?: string;
   note?: string;
+  evidence?: string;
+};
+
+export type { CbhItem };
+
+export type CbhReconResult = {
+  findings: Finding[];
+  items: CbhItem[];
+  outOfScope: string[];
 };
 
 export function cbhRepoPath(): string {
@@ -107,11 +116,12 @@ function runProcess(cmd: string, args: string[], timeoutMs: number): Promise<{ c
  * surface to candidate findings (severity INFO, tagged "kandidat"). These are
  * leads for a human auditor, not confirmed vulnerabilities.
  */
-export async function runCbhRecon(target: string, log: (msg: string) => void): Promise<Finding[]> {
+export async function runCbhRecon(target: string, log: (msg: string) => void): Promise<CbhReconResult> {
+  const empty: CbhReconResult = { findings: [], items: [], outOfScope: [] };
   const avail = cbhAvailability();
   if (!avail.ok) {
     log(`Adapter Claude-BugHunter tidak aktif: ${avail.reason}`);
-    return [];
+    return empty;
   }
 
   const outFile = path.join(os.tmpdir(), `sigap-cbh-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
@@ -122,7 +132,7 @@ export async function runCbhRecon(target: string, log: (msg: string) => void): P
     result = await runProcess(avail.python, [avail.bridge, target, outFile], 120_000);
   } catch (e) {
     log(`Adapter gagal dijalankan: ${(e as Error).message}`);
-    return [];
+    return empty;
   }
 
   let raw: string | null = null;
@@ -136,7 +146,7 @@ export async function runCbhRecon(target: string, log: (msg: string) => void): P
 
   if (result.code !== 0 && !raw) {
     log(`Recon gagal (exit ${result.code}): ${(result.stderr || result.stdout).slice(0, 400).replace(/\s+/g, " ")}`);
-    return [];
+    return empty;
   }
 
   let data: { items?: CbhItem[]; out_of_scope?: string[]; error?: string };
@@ -144,16 +154,20 @@ export async function runCbhRecon(target: string, log: (msg: string) => void): P
     data = JSON.parse(raw ?? result.stdout.slice(result.stdout.lastIndexOf("{")));
   } catch {
     log("Keluaran recon bukan JSON yang valid — adapter dilewati.");
-    return [];
+    return empty;
   }
   if (data.error) {
     log(`Recon melaporkan error: ${data.error}`);
-    return [];
+    return empty;
   }
 
-  const items = (data.items ?? []).filter((i) => i && i.url);
+  const outOfScope = data.out_of_scope ?? [];
+  // Secret matches are handled (with redaction + full 48-pattern catalog) by the
+  // dedicated secrets module. Dropping them here avoids a duplicate, vague
+  // "kandidat info-leak" row that hides the actual evidence.
+  const items = (data.items ?? []).filter((i) => i && i.url && i.source !== "secret");
   log(`Recon menemukan ${items.length} unit permukaan serangan.`);
-  if (data.out_of_scope?.length) log(`Host di luar scope (tidak diuji): ${data.out_of_scope.slice(0, 8).join(", ")}`);
+  if (outOfScope.length) log(`Host di luar scope (tidak diuji): ${outOfScope.slice(0, 8).join(", ")}`);
 
   // Group candidates by vulnerability class so each class yields one actionable row.
   const groups = new Map<string, CbhItem[]>();
@@ -207,5 +221,5 @@ export async function runCbhRecon(target: string, log: (msg: string) => void): P
   }
 
   log(`Adapter Claude-BugHunter menyumbang ${findings.length} baris kandidat.`);
-  return findings;
+  return { findings, items, outOfScope };
 }

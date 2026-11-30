@@ -29,7 +29,7 @@ import { cn, daysUntil, formatDate, formatDateTime } from "@/lib/utils";
 import { SeverityBadge, VulnStatusBadge } from "@/components/badges";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { Modal } from "@/components/modal";
-import { updateVulnerabilityStatus, deleteVulnerability } from "@/app/actions/vulnerabilities";
+import { updateVulnerabilityStatus, deleteVulnerability, setFindingDisposition } from "@/app/actions/vulnerabilities";
 
 export default async function VulnerabilityDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -55,6 +55,13 @@ export default async function VulnerabilityDetailPage({ params }: { params: Prom
   const elapsed = Math.max(0, Math.round((Date.now() - vuln.publishedAt.getTime()) / 86400000));
   const progress = Math.min(100, Math.round((elapsed / totalDays) * 100));
   const tags = (vuln.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+
+  const dispositionFingerprint = (vuln.fingerprint ?? `manual:${vuln.id}`).toLowerCase();
+  const findingRule = await prisma.findingRule.findUnique({
+    where: {
+      applicationId_fingerprint: { applicationId: vuln.applicationId, fingerprint: dispositionFingerprint },
+    },
+  });
 
   const stepIndex =
     vuln.status === "NEW" ? 0 : vuln.status === "TRIAGE" ? 1 : vuln.status === "IN_PROGRESS" ? 1 : vuln.status === "REMEDIATED" ? 2 : vuln.status === "VERIFIED" || vuln.status === "CLOSED" ? 3 : 1;
@@ -328,6 +335,57 @@ export default async function VulnerabilityDetailPage({ params }: { params: Prom
               </form>
               <p className="mt-2.5 text-[10px] leading-relaxed text-muted">
                 Perubahan status tercatat pada log audit dan terlihat oleh OPD terkait.
+              </p>
+            </section>
+          )}
+
+          {staff && (
+            <section className="card p-5">
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                <Fingerprint className="h-4 w-4 text-accent" /> Disposisi & Tuning Temuan
+              </h2>
+              {findingRule ? (
+                <p className="mb-3 rounded-lg border border-line bg-surface-2/40 px-3 py-2 text-[11px] text-muted">
+                  Aturan aktif: <span className="font-semibold text-fg">{findingRule.action}</span>
+                  {findingRule.severityOverride ? ` → ${findingRule.severityOverride}` : ""}
+                  {findingRule.createdByName ? ` · oleh ${findingRule.createdByName}` : ""}
+                </p>
+              ) : (
+                <p className="mb-3 text-[11px] text-muted">
+                  Belum ada aturan. Tanpa aturan, temuan ini akan dibuat ulang bila masih terdeteksi pada scan berikutnya.
+                </p>
+              )}
+              <form action={setFindingDisposition} className="space-y-3">
+                <input type="hidden" name="id" value={vuln.id} />
+                <select name="action" defaultValue={findingRule?.action ?? "SUPPRESS"} className="input">
+                  <option value="SUPPRESS">Tandai false positive (jangan buat ulang)</option>
+                  <option value="ACCEPT">Terima risiko (jangan buat ulang)</option>
+                  <option value="SEVERITY">Override severity</option>
+                  <option value="CLEAR">Hapus aturan</option>
+                </select>
+                <select name="severity" defaultValue={findingRule?.severityOverride ?? ""} className="input">
+                  <option value="">— severity (hanya untuk override) —</option>
+                  {Object.entries(SEVERITY_META).map(([key, meta]) => (
+                    <option key={key} value={key}>
+                      {meta.label}
+                    </option>
+                  ))}
+                </select>
+                <textarea
+                  name="note"
+                  rows={2}
+                  maxLength={1000}
+                  placeholder="Alasan / catatan (opsional)"
+                  className="input"
+                  defaultValue={findingRule?.note ?? ""}
+                />
+                <button type="submit" className="btn-outline w-full">
+                  <Fingerprint className="h-4 w-4" /> Simpan disposisi
+                </button>
+              </form>
+              <p className="mt-2.5 text-[10px] leading-relaxed text-muted">
+                False-positive / risiko diterima akan dilewati otomatis pada pemindaian berikutnya. Override severity juga menyetel
+                ulang tenggat SLA.{vuln.fingerprint ? "" : " (Temuan manual tidak memiliki fingerprint scanner.)"}
               </p>
             </section>
           )}

@@ -123,6 +123,129 @@ export async function updateVulnerabilityStatus(formData: FormData) {
   redirect(`${redirectTo}?ok=Status temuan diperbarui`);
 }
 
+const dispositionSchema = z.object({
+  id: z.string().min(1),
+  action: z.enum(["SUPPRESS", "ACCEPT", "SEVERITY", "CLEAR"]),
+  severity: z.string().optional(),
+  note: z.string().max(1000).optional(),
+});
+
+type SeverityValue = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO";
+const SEVERITY_VALUES = new Set<SeverityValue>(["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]);
+
+/**
+ * Record how a finding should be treated from now on: a false positive
+ * (SUPPRESS), accepted risk (ACCEPT), a severity override (SEVERITY), or clear
+ * the rule (CLEAR). The rule is keyed by the finding fingerprint so the scanner
+ * applies it to every future scan of the same application.
+ */
+export async function setFindingDisposition(formData: FormData) {
+  const user = await requireStaff();
+  const fallbackId = String(formData.get("id") ?? "");
+  const parsed = dispositionSchema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) {
+    redirect(`/vulnerabilities/${fallbackId}?err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Data tidak valid")}`);
+  }
+
+  const { id, action, note } = parsed.data;
+  const rawSeverity = (parsed.data.severity ?? "").trim().toUpperCase();
+  if (rawSeverity && !SEVERITY_VALUES.has(rawSeverity as SeverityValue)) {
+    redirect(`/vulnerabilities/${id}?err=Severity tidak valid`);
+  }
+  const severity = rawSeverity ? (rawSeverity as SeverityValue) : null;
+
+  const vuln = await prisma.vulnerability.findUnique({ where: { id } });
+  if (!vuln) redirect("/vulnerabilities?err=Temuan tidak ditemukan");
+
+  // Manual findings have no scanner fingerprint; the id keeps the rule stable
+  // without ever matching a scanner-produced finding.
+  const fingerprint = (vuln.fingerprint ?? `manual:${vuln.id}`).toLowerCase();
+  const key = { applicationId: vuln.applicationId, fingerprint };
+  const trimmedNote = note?.trim() || null;
+
+  if (action === "CLEAR") {
+    await prisma.findingRule.deleteMany({ where: key });
+  } else {
+    if (action === "SEVERITY" && !severity) {
+      redirect(`/vulnerabilities/${id}?err=Pilih severity untuk override`);
+    }
+    await prisma.findingRule.upsert({
+      where: { applicationId_fingerprint: key },
+      create: {
+        ...key,
+        title: vuln.title,
+        action,
+        severityOverride: action === "SEVERITY" ? severity : null,
+        note: trimmedNote,
+        createdById: user.id,
+        createdByName: user.name,
+      },
+      update: {
+        title: vuln.title,
+        action,
+        severityOverride: action === "SEVERITY" ? severity : null,
+        note: trimmedNote,
+        createdById: user.id,
+        createdByName: user.name,
+      },
+    });
+
+    if (action === "SUPPRESS") {
+      await prisma.vulnerability.update({ where: { id }, data: { status: "CLOSED" } });
+    } else if (action === "ACCEPT") {
+      await prisma.vulnerability.update({ where: { id }, data: { status: "ACCEPTED" } });
+    } else if (action === "SEVERITY" && severity) {
+      await prisma.vulnerability.update({
+        where: { id },
+        data: {
+          severity,
+          dueDate: new Date(Date.now() + (SLA_DAYS[severity] ?? 30) * 86400000),
+        },
+      });
+    }
+  }
+
+  await prisma.activityLog.create({
+    data: {
+      action: "Disposisi temuan diperbarui",
+      detail: `${vuln.code} → ${action}${severity && action === "SEVERITY" ? ` (${severity})` : ""}${trimmedNote ? ` — ${trimmedNote}` : ""}`,
+      userId: user.id,
+      icon: "shield",
+      entity: "vulnerability",
+      entityId: id,
+    },
+  });
+
+  revalidatePath(`/vulnerabilities/${id}`);
+  revalidatePath("/vulnerabilities");
+  revalidatePath("/settings/scanner");
+  revalidatePath("/");
+  redirect(`/vulnerabilities/${id}?ok=Disposisi temuan disimpan`);
+}
+
+/** Remove a disposition/tuning rule so the finding is handled normally again. */
+export async function deleteFindingRule(formData: FormData) {
+  const user = await requireStaff();
+  const id = String(formData.get("id") ?? "");
+  const rule = await prisma.findingRule.findUnique({ where: { id } });
+  if (!rule) redirect("/settings/scanner?err=Aturan tidak ditemukan");
+
+  await prisma.findingRule.delete({ where: { id } });
+  await prisma.activityLog.create({
+    data: {
+      action: "Aturan temuan dihapus",
+      detail: `${rule.fingerprint} (${rule.action})`,
+      userId: user.id,
+      icon: "trash",
+      entity: "finding-rule",
+      entityId: id,
+    },
+  });
+
+  revalidatePath("/settings/scanner");
+  redirect("/settings/scanner?ok=Aturan temuan dihapus");
+}
+
 export async function deleteVulnerability(formData: FormData) {
   const user = await requireUser();
   if (!canManage(user.role)) redirect("/vulnerabilities?err=Anda tidak memiliki izin");
