@@ -3,9 +3,10 @@
 import {
   PortalExperience,
   type LandingStats,
+  type OpdOption,
 } from "@/components/landing/portal-experience";
 
-export type { LandingStats };
+export type { LandingStats, OpdOption };
 
 /**
  * Public landing page.
@@ -15,10 +16,16 @@ export type { LandingStats };
  * services and the public verification form are part of that in-room HUD. There
  * is deliberately nothing to scroll to — the room itself is the page.
  */
-export function LandingPage({ stats }: { stats: LandingStats }) {
+export function LandingPage({
+  stats,
+  opdOptions,
+}: {
+  stats: LandingStats;
+  opdOptions: OpdOption[];
+}) {
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#05060d] text-white antialiased">
-      <PortalExperience stats={stats} />
+      <PortalExperience stats={stats} opdOptions={opdOptions} />
     </div>
   );
 }

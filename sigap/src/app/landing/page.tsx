@@ -21,7 +21,7 @@ async function safeCount(task: () => Promise<number>, fallback = 0): Promise<num
 }
 
 export default async function LandingRoute() {
-  const [apps, opds, certs, fixed] = await Promise.all([
+  const [apps, opds, certs, fixed, opdOptions] = await Promise.all([
     safeCount(() => prisma.application.count()),
     safeCount(() => prisma.opd.count()),
     safeCount(() => prisma.certificate.count({ where: { status: "ACTIVE" } })),
@@ -30,7 +30,13 @@ export default async function LandingRoute() {
         where: { status: { in: ["REMEDIATED", "VERIFIED", "CLOSED"] } },
       }),
     ),
+    prisma.opd
+      .findMany({
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, code: true },
+      })
+      .catch(() => []),
   ]);
 
-  return <LandingPage stats={{ apps, opds, certs, fixed }} />;
+  return <LandingPage stats={{ apps, opds, certs, fixed }} opdOptions={opdOptions} />;
 }

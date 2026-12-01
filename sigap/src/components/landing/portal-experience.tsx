@@ -29,6 +29,8 @@ import {
   X,
 } from "lucide-react";
 import { LogoMark } from "@/components/brand";
+import { LoginForm } from "@/components/login-form";
+import { RegisterForm } from "@/components/register-form";
 import { PortalScene, type PortalPhase } from "./portal-scene";
 import { SERVICES } from "./services";
 import { cn } from "@/lib/utils";
@@ -39,6 +41,8 @@ export type LandingStats = {
   certs: number;
   fixed: number;
 };
+
+export type OpdOption = { id: string; name: string; code: string };
 
 const SERVICE_ICON = {
   register: FilePlus2,
@@ -112,12 +116,22 @@ function StepBar({ active }: { active: number }) {
   );
 }
 
-export function PortalExperience({ stats }: { stats: LandingStats }) {
+export function PortalExperience({
+  stats,
+  opdOptions,
+}: {
+  stats: LandingStats;
+  opdOptions: OpdOption[];
+}) {
   const [phase, setPhase] = useState<PortalPhase>("sealed");
   const [selected, setSelected] = useState<number | null>(null);
   const [chipHover, setChipHover] = useState<number | null>(null);
   const [sceneHover, setSceneHover] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginClosing, setLoginClosing] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(false);
+  const [registerClosing, setRegisterClosing] = useState(false);
   const [certCode, setCertCode] = useState("");
   const [certError, setCertError] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
@@ -205,18 +219,73 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
     setCertError(false);
   }, []);
 
+  // The login lives inside the room: instead of leaving for /login, the guard
+  // slides the portal card in from the right (same form + action as before).
+  const openLogin = useCallback(() => {
+    setSelected(null);
+    setSheetOpen(false);
+    setLoginClosing(false);
+    setLoginOpen(true);
+  }, []);
+
+  const closeLogin = useCallback(() => {
+    setLoginClosing(true);
+    window.setTimeout(() => {
+      setLoginOpen(false);
+      setLoginClosing(false);
+    }, 360);
+  }, []);
+
+  // Registration likewise lives inside the room: the "Ajukan Izin" card slides
+  // the real registration form in, using the same form + server action as
+  // /register so nothing about the sign-up flow changes.
+  const openRegister = useCallback(() => {
+    setSelected(null);
+    setSheetOpen(false);
+    setRegisterClosing(false);
+    setRegisterOpen(true);
+  }, []);
+
+  const closeRegister = useCallback(() => {
+    setRegisterClosing(true);
+    window.setTimeout(() => {
+      setRegisterOpen(false);
+      setRegisterClosing(false);
+    }, 360);
+  }, []);
+
   const handleSceneHover = useCallback((index: number | null) => setSceneHover(index), []);
 
   useEffect(() => () => clearTimer(), [clearTimer]);
 
   useEffect(() => {
-    if (!sheetOpen) return;
+    if (!sheetOpen && !loginOpen && !registerOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSheetOpen(false);
+      if (event.key !== "Escape") return;
+      if (loginOpen) closeLogin();
+      else if (registerOpen) closeRegister();
+      else setSheetOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sheetOpen]);
+  }, [sheetOpen, loginOpen, registerOpen, closeLogin, closeRegister]);
+
+  // Focus the first field once the portal card has settled.
+  useEffect(() => {
+    if (!loginOpen) return;
+    const id = window.setTimeout(() => {
+      document.getElementById("email")?.focus({ preventScroll: true });
+    }, 360);
+    return () => window.clearTimeout(id);
+  }, [loginOpen]);
+
+  useEffect(() => {
+    if (!registerOpen) return;
+    const id = window.setTimeout(() => {
+      document.getElementById("reg-name")?.focus({ preventScroll: true });
+    }, 360);
+    return () => window.clearTimeout(id);
+  }, [registerOpen]);
 
   const activeStep = useMemo(
     () => (phase === "sealed" ? 0 : phase === "opening" ? 1 : 2),
@@ -327,19 +396,7 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
             <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
             <span className="hidden sm:inline">Kapabilitas</span>
           </button>
-          <Link
-            href="/login"
-            className="hidden rounded-xl px-3 py-2 text-[12px] font-semibold text-white/75 transition hover:bg-white/5 hover:text-white sm:inline-flex"
-          >
-            Masuk
-          </Link>
-          <Link
-            href="/register"
-            className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-3 py-2 text-[12px] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(99,102,241,0.9)] transition hover:brightness-110"
-          >
-            Ajukan <ArrowUpRight className="hidden h-3.5 w-3.5 sm:block" />
-          </Link>
-        </div>
+          </div>
       </header>
 
       {/* ---------------- Sealed ---------------- */}
@@ -593,13 +650,24 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
                   </form>
                 ) : (
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                    <Link
-                      href={certService.href}
-                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-[13px] font-semibold text-white transition hover:brightness-110"
-                    >
-                      {certService.cta}
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
+                    {certService.id === "login" || certService.id === "register" ? (
+                      <button
+                        type="button"
+                        onClick={certService.id === "login" ? openLogin : openRegister}
+                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-[13px] font-semibold text-white transition hover:brightness-110"
+                      >
+                        {certService.cta}
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    ) : (
+                      <Link
+                        href={certService.href}
+                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-[13px] font-semibold text-white transition hover:brightness-110"
+                      >
+                        {certService.cta}
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={() => select(null)}
@@ -711,18 +779,20 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
                 Seluruh aktivitas tercatat untuk audit.
               </p>
               <div className="flex gap-2">
-                <Link
-                  href="/login"
+                <button
+                  type="button"
+                  onClick={openLogin}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-4 py-2.5 text-[12px] font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
                 >
                   Masuk <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-                <Link
-                  href="/register"
+                </button>
+                <button
+                  type="button"
+                  onClick={openRegister}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-2.5 text-[12px] font-semibold text-white transition hover:brightness-110"
                 >
                   Ajukan Akun <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
+                </button>
               </div>
             </div>
 
@@ -730,6 +800,132 @@ export function PortalExperience({ stats }: { stats: LandingStats }) {
               © 2026 Dinas Komunikasi dan Informatika Kabupaten Ciamis · LINMAS — Sistem
               Informasi Gerbang Aplikasi &amp; Pengamanan.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- Login, switched in over the room ---------------- */}
+      {loginOpen && (
+        <div
+          className={cn("portal-switch-overlay", loginClosing && "is-closing")}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Masuk ke portal"
+        >
+          <button
+            type="button"
+            aria-label="Tutup formulir masuk"
+            onClick={closeLogin}
+            className="portal-switch-backdrop cursor-default border-0 p-0"
+          />
+
+          <div className="portal-switch-card">
+            <div className="relative rounded-3xl border border-line bg-card/95 p-6 text-fg shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:p-7">
+              <div className="mb-6 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-accent">
+                    Portal Resmi · Diskominfo Ciamis
+                  </p>
+                  <h2 className="mt-2 text-[24px] font-bold tracking-tight">
+                    Selamat datang kembali
+                  </h2>
+                  <p className="mt-1.5 text-sm text-muted">
+                    Masuk menggunakan akun Diskominfo atau akun operator perangkat daerah Anda.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeLogin}
+                  aria-label="Tutup formulir masuk"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-surface-2/60 text-muted transition hover:text-fg"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <LoginForm />
+
+              <p className="mt-4 text-center text-xs text-muted">
+                Belum punya akun operator OPD?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginOpen(false);
+                    openRegister();
+                  }}
+                  className="font-medium text-accent hover:underline"
+                >
+                  Ajukan akun
+                </button>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={closeLogin}
+              className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium text-white/50 transition hover:text-white"
+            >
+              <ArrowRight className="h-3 w-3 rotate-180" /> Kembali ke ruang izin
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- Register, switched in over the room ---------------- */}
+      {registerOpen && (
+        <div
+          className={cn("portal-switch-overlay", registerClosing && "is-closing")}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pendaftaran operator OPD"
+        >
+          <button
+            type="button"
+            aria-label="Tutup formulir pendaftaran"
+            onClick={closeRegister}
+            className="portal-switch-backdrop cursor-default border-0 p-0"
+          />
+
+          <div className="portal-switch-card portal-switch-card--wide">
+            <div className="relative rounded-3xl border border-line bg-card/95 p-6 text-fg shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:p-7">
+              <div className="mb-1 flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-500/10">
+                    <ShieldCheck className="h-4 w-4 text-indigo-500" />
+                  </span>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">
+                      Pendaftaran Operator OPD
+                    </p>
+                    <h2 className="mt-1 text-xl font-bold tracking-tight">
+                      Ajukan akun operator OPD
+                    </h2>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeRegister}
+                  aria-label="Tutup formulir pendaftaran"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-surface-2/60 text-muted transition hover:text-fg"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                Lengkapi data berikut. Permohonan akan diverifikasi Diskominfo sebelum akun dibuat dan diaktifkan.
+              </p>
+
+              <RegisterForm opds={opdOptions} />
+            </div>
+
+            <button
+              type="button"
+              onClick={closeRegister}
+              className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium text-white/50 transition hover:text-white"
+            >
+              <ArrowRight className="h-3 w-3 rotate-180" /> Kembali ke ruang izin
+            </button>
           </div>
         </div>
       )}
