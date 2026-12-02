@@ -12,13 +12,23 @@ import {
   recordFailedLogin,
   recordLoginAttempt,
 } from "@/lib/login-attempts";
+import {
+  checkOtpGate,
+  clearOtpFailures,
+  clearPendingTwoFactor,
+  createPendingTwoFactor,
+  readPendingTwoFactor,
+  recordOtpFailure,
+} from "@/lib/two-factor";
+import { verifyTotp } from "@/lib/totp";
 
 const loginSchema = z.object({
   email: z.string().trim().min(1, "Email wajib diisi").email("Format email tidak valid"),
   password: z.string().min(1, "Password wajib diisi"),
 });
 
-export type LoginState = { error?: string; email?: string };
+export type LoginState = { error?: string; email?: string; twoFactor?: boolean };
+export type TwoFactorState = { error?: string; email?: string; expired?: boolean };
 
 /**
  * A real bcrypt hash (cost 10) compared against when the account does not
@@ -69,7 +79,17 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     return { error: "Akun Anda telah dinonaktifkan. Hubungi administrator.", email: raw.email };
   }
 
+  // Credentials are proven correct from here on. If the account has 2FA
+  // enabled we stop before issuing a session: a short-lived pending cookie is
+  // set and the UI switches to the OTP step. No dashboard route can be reached
+  // because `linmas_session` is not created until the TOTP is verified.
   await clearAccountFailures(identifier);
+
+  if (user.twoFactorEnabled && user.twoFactorSecret) {
+    await createPendingTwoFactor(user.id, user.tokenVersion);
+    return { twoFactor: true, email: user.email };
+  }
+
   await recordLoginAttempt(identifier, ip, true);
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await prisma.activityLog.create({
@@ -78,6 +98,85 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 
   await createSession(user.id, user.tokenVersion);
   redirect("/");
+}
+
+/**
+ * Second factor: verifies the 6-digit TOTP code entirely on the server before
+ * a real session is issued. Failures are rate-limited independently of the
+ * password gate so a stolen password cannot be used to brute-force the OTP.
+ */
+export async function verifyTwoFactorAction(
+  _prev: TwoFactorState,
+  formData: FormData,
+): Promise<TwoFactorState> {
+  const code = String(formData.get("code") ?? "").trim();
+
+  const pending = await readPendingTwoFactor();
+  if (!pending) {
+    return { error: "Sesi verifikasi kedaluwarsa. Silakan masuk kembali.", expired: true };
+  }
+
+  if (!/^\d{6}$/.test(code)) {
+    return { error: "Masukkan 6 digit kode dari aplikasi authenticator Anda.", expired: false };
+  }
+
+  const ip = await getClientIp();
+  const gate = await checkOtpGate(pending.userId);
+  if (!gate.allowed) {
+    await clearPendingTwoFactor();
+    return {
+      error: `Terlalu banyak percobaan kode. Silakan masuk kembali dalam ${gate.retryAfterMin} menit.`,
+      expired: true,
+    };
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: pending.userId } });
+  if (
+    !user ||
+    !user.isActive ||
+    user.tokenVersion !== pending.tokenVersion ||
+    !user.twoFactorEnabled ||
+    !user.twoFactorSecret
+  ) {
+    await clearPendingTwoFactor();
+    return { error: "Sesi verifikasi tidak valid. Silakan masuk kembali.", expired: true };
+  }
+
+  if (!verifyTotp(user.twoFactorSecret, code)) {
+    await recordOtpFailure(user.id, ip);
+    const after = await checkOtpGate(user.id);
+    if (!after.allowed) {
+      await clearPendingTwoFactor();
+      return {
+        error: `Terlalu banyak percobaan kode. Silakan masuk kembali dalam ${after.retryAfterMin} menit.`,
+        expired: true,
+      };
+    }
+    return { error: "Kode verifikasi salah atau sudah kedaluwarsa. Coba lagi.", email: user.email };
+  }
+
+  const identifier = user.email.toLowerCase();
+  await clearOtpFailures(user.id);
+  await clearPendingTwoFactor();
+  await recordLoginAttempt(identifier, ip, true);
+  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  await prisma.activityLog.create({
+    data: {
+      action: "Login",
+      detail: `${user.name} masuk ke portal LINMAS (verifikasi 2FA)`,
+      userId: user.id,
+      icon: "log-in",
+      entity: "auth",
+    },
+  });
+
+  await createSession(user.id, user.tokenVersion);
+  redirect("/");
+}
+
+/** Cancels the OTP step (back to the credentials form) and drops pending state. */
+export async function abortTwoFactorAction() {
+  await clearPendingTwoFactor();
 }
 
 export async function logoutAction() {

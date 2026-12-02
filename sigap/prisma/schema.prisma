@@ -122,6 +122,11 @@ model User {
   avatarColor            String           @default("#6366f1")
   isActive               Boolean          @default(true)
   tokenVersion           Int              @default(0)
+  /// Autentikasi dua langkah (TOTP / Google Authenticator). Secret hanya
+  /// berlaku ketika `twoFactorEnabled` bernilai true.
+  twoFactorEnabled       Boolean          @default(false)
+  twoFactorSecret        String?          @db.Text
+  twoFactorEnabledAt     DateTime?
   lastLoginAt            DateTime?
   opdId                  String?
   opd                    Opd?             @relation(fields: [opdId], references: [id], onDelete: SetNull)

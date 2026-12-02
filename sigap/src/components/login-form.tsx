@@ -1,8 +1,27 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Eye, EyeOff, Loader2, Lock, LogIn, Mail, ShieldCheck, UserCog, Building2, AlertCircle } from "lucide-react";
-import { loginAction, type LoginState } from "@/app/actions/auth";
+import { useActionState, useState, useTransition } from "react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Building2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  LogIn,
+  Mail,
+  ShieldCheck,
+  UserCog,
+} from "lucide-react";
+import {
+  abortTwoFactorAction,
+  loginAction,
+  verifyTwoFactorAction,
+  type LoginState,
+  type TwoFactorState,
+} from "@/app/actions/auth";
+import { OtpInput } from "@/components/otp-input";
 
 const demoAccounts = [
   { label: "Super Admin", email: "admin@ciamiskab.go.id", password: "Admin#123", icon: ShieldCheck },
@@ -10,11 +29,25 @@ const demoAccounts = [
   { label: "Operator OPD", email: "disdik@ciamiskab.go.id", password: "Opd#1234", icon: Building2 },
 ];
 
+/**
+ * Login card. The credentials step is unchanged; when the signed-in account has
+ * two-factor enabled the server returns `twoFactor: true` and this component
+ * switches to the OTP step instead of navigating.
+ */
 export function LoginForm() {
+  const [restartKey, setRestartKey] = useState(0);
+  return <LoginFlow key={restartKey} onRestart={() => setRestartKey((key) => key + 1)} />;
+}
+
+function LoginFlow({ onRestart }: { onRestart: () => void }) {
   const [state, formAction, pending] = useActionState<LoginState, FormData>(loginAction, {});
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+
+  if (state.twoFactor) {
+    return <TwoFactorStep email={state.email ?? email} onRestart={onRestart} />;
+  }
 
   return (
     <div className="w-full">
@@ -86,7 +119,7 @@ export function LoginForm() {
 
         <button type="submit" disabled={pending} className="btn-primary h-11 w-full text-[15px]">
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
-          {pending ? "Memverifikasi…" : "Masuk ke Portal"}
+          {pending ? "Memverifikasi..." : "Masuk ke Portal"}
         </button>
       </form>
 
@@ -119,6 +152,94 @@ export function LoginForm() {
       <p className="mt-3 text-center text-[11px] text-muted">
         Klik salah satu akun demo untuk mengisi kredensial secara otomatis.
       </p>
+    </div>
+  );
+}
+
+function TwoFactorStep({ email, onRestart }: { email: string; onRestart: () => void }) {
+  const [state, formAction, pending] = useActionState<TwoFactorState, FormData>(verifyTwoFactorAction, {});
+  const [code, setCode] = useState("");
+  const [leaving, startLeave] = useTransition();
+
+  const backToCredentials = () => {
+    startLeave(async () => {
+      await abortTwoFactorAction();
+      onRestart();
+    });
+  };
+
+  return (
+    <div className="w-full">
+      <div className="mb-5 flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500/15 to-violet-500/15 ring-1 ring-inset ring-indigo-500/20">
+          <ShieldCheck className="h-5 w-5 text-accent" />
+        </span>
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">Verifikasi Dua Langkah</p>
+          <h3 className="mt-1 text-lg font-bold tracking-tight">Masukkan kode authenticator</h3>
+          <p className="mt-1 text-sm text-muted">
+            Buka <span className="font-medium text-fg">Google Authenticator</span> dan masukkan 6 digit kode untuk{" "}
+            <span className="font-medium text-fg">{email}</span>.
+          </p>
+        </div>
+      </div>
+
+      {state.expired ? (
+        <div className="space-y-4">
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-3 text-sm text-amber-600 dark:text-amber-300">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{state.error ?? "Sesi verifikasi kedaluwarsa. Silakan masuk kembali."}</span>
+          </div>
+          <button type="button" onClick={backToCredentials} disabled={leaving} className="btn-primary h-11 w-full">
+            {leaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowLeft className="h-4 w-4" />}
+            Kembali ke formulir masuk
+          </button>
+        </div>
+      ) : (
+        <>
+          <form action={formAction} className="space-y-4">
+            {state.error && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-3 text-sm text-rose-500 dark:text-rose-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{state.error}</span>
+              </div>
+            )}
+
+            <div>
+              <label className="label">Kode 6 digit</label>
+              <OtpInput
+                name="code"
+                size="lg"
+                autoFocus
+                disabled={pending}
+                onChange={setCode}
+              />
+              <p className="mt-2 text-[11px] text-muted">
+                Kode berganti setiap 30 detik. Pastikan jam perangkat Anda akurat.
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              disabled={pending || code.length !== 6}
+              className="btn-primary h-11 w-full text-[15px]"
+            >
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              {pending ? "Memverifikasi..." : "Verifikasi & Masuk"}
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={backToCredentials}
+            disabled={leaving}
+            className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-medium text-muted transition hover:text-fg disabled:opacity-60"
+          >
+            {leaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowLeft className="h-3.5 w-3.5" />}
+            Gunakan akun lain
+          </button>
+        </>
+      )}
     </div>
   );
 }

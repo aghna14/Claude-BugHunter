@@ -18,6 +18,7 @@ import {
   Server,
   ShieldCheck,
   SlidersHorizontal,
+  Smartphone,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import { PageHeader } from "@/components/page-header";
 import { RoleBadge } from "@/components/badges";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { updateProfile, changePassword } from "@/app/actions/settings";
+import { TwoFactorSettings } from "@/components/two-factor-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +63,7 @@ export default async function SettingsPage() {
     { label: "Sesi aktif", value: "1 perangkat", icon: Laptop },
     { label: "Masa berlaku sesi", value: "7 hari", icon: CalendarDays },
     { label: "Autentikasi", value: "Password + sesi terenkripsi", icon: Lock },
+    { label: "Verifikasi 2FA", value: user.twoFactorEnabled ? "Aktif" : "Nonaktif", icon: Smartphone },
     { label: "Peran akses", value: ROLE_META[user.role]?.label ?? user.role, icon: ShieldCheck },
   ];
 
@@ -171,6 +174,22 @@ export default async function SettingsPage() {
                 </button>
               </div>
             </form>
+          </section>
+
+          <section className="card p-5 sm:p-6">
+            <div className="mb-5 flex items-center gap-3 border-b border-line pb-4">
+              <span className="grid h-9 w-9 place-items-center rounded-lg bg-emerald-500/10">
+                <Smartphone className="h-4 w-4 text-emerald-500" />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold">Verifikasi Dua Langkah (2FA)</h2>
+                <p className="text-xs text-muted">
+                  Gunakan Google Authenticator untuk kode OTP 6 digit saat masuk.
+                </p>
+              </div>
+            </div>
+
+            <TwoFactorSettings initialEnabled={user.twoFactorEnabled} email={user.email} />
           </section>
 
           <section className="card p-5 sm:p-6">
