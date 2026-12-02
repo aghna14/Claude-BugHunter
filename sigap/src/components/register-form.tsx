@@ -1,14 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { submitAccountRequest, type RegisterState } from "@/app/actions/registration";
+import { CaptchaField } from "@/components/captcha-field";
 
 type OpdOption = { id: string; name: string; code: string };
 
 export function RegisterForm({ opds }: { opds: OpdOption[] }) {
   const [state, formAction, pending] = useActionState<RegisterState, FormData>(submitAccountRequest, {});
+  // A failed submit may have consumed the challenge; remount to fetch a new one.
+  const [captchaKey, setCaptchaKey] = useState(0);
+
+  useEffect(() => {
+    if (state.error) setCaptchaKey((key) => key + 1);
+  }, [state]);
 
   if (state.ok) {
     return (
@@ -111,6 +118,8 @@ export function RegisterForm({ opds }: { opds: OpdOption[] }) {
         <label htmlFor="reg-website">Website</label>
         <input id="reg-website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
+
+      <CaptchaField key={captchaKey} />
 
       <button type="submit" disabled={pending} className="btn-primary h-11 w-full text-[15px]">
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

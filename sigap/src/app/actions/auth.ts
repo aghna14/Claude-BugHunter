@@ -21,6 +21,7 @@ import {
   recordOtpFailure,
 } from "@/lib/two-factor";
 import { verifyTotp } from "@/lib/totp";
+import { verifyCaptcha } from "@/lib/captcha";
 
 const loginSchema = z.object({
   email: z.string().trim().min(1, "Email wajib diisi").email("Format email tidak valid"),
@@ -56,6 +57,23 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   if (!gate.allowed) {
     return {
       error: `Terlalu banyak percobaan masuk. Coba lagi dalam ${gate.retryAfterMin} menit.`,
+      email: raw.email,
+    };
+  }
+
+  // Anti-bot gate. Must pass before the password is even compared, and cannot
+  // be skipped by removing the fields from the request (fails closed).
+  const captcha = await verifyCaptcha(
+    String(formData.get("captchaToken") ?? ""),
+    String(formData.get("captchaAnswer") ?? ""),
+    ip,
+  );
+  if (!captcha.ok) {
+    return {
+      error:
+        captcha.reason === "throttled"
+          ? `Terlalu banyak percobaan verifikasi anti-bot. Coba lagi dalam ${captcha.retryAfterMin} menit.`
+          : "Kode verifikasi anti-bot salah atau kedaluwarsa. Silakan coba lagi.",
       email: raw.email,
     };
   }

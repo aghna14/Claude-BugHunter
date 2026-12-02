@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -22,6 +22,7 @@ import {
   type TwoFactorState,
 } from "@/app/actions/auth";
 import { OtpInput } from "@/components/otp-input";
+import { CaptchaField } from "@/components/captcha-field";
 
 const demoAccounts = [
   { label: "Super Admin", email: "admin@ciamiskab.go.id", password: "Admin#123", icon: ShieldCheck },
@@ -44,6 +45,12 @@ function LoginFlow({ onRestart }: { onRestart: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+  // A failed submit may have consumed the challenge; remount to fetch a new one.
+  const [captchaKey, setCaptchaKey] = useState(0);
+
+  useEffect(() => {
+    if (state.error) setCaptchaKey((key) => key + 1);
+  }, [state]);
 
   if (state.twoFactor) {
     return <TwoFactorStep email={state.email ?? email} onRestart={onRestart} />;
@@ -116,6 +123,8 @@ function LoginFlow({ onRestart }: { onRestart: () => void }) {
           <input type="checkbox" name="remember" defaultChecked className="h-4 w-4 rounded border-line accent-indigo-500" />
           Ingat perangkat ini selama 7 hari
         </label>
+
+        <CaptchaField key={captchaKey} />
 
         <button type="submit" disabled={pending} className="btn-primary h-11 w-full text-[15px]">
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}

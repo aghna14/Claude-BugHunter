@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { canManage, requireUser } from "@/lib/auth";
 import { getClientIp } from "@/lib/request-ip";
+import { verifyCaptcha } from "@/lib/captcha";
 
 /** Public form submissions allowed per IP within the window. */
 const REQUEST_WINDOW_MS = 60 * 60 * 1000;
@@ -46,6 +47,23 @@ export async function submitAccountRequest(
   if (data.website) return { ok: true };
 
   const ip = await getClientIp();
+
+  // Anti-bot gate. Checked after the honeypot so detected bots still get the
+  // generic success response, but before any account-request work happens.
+  const captcha = await verifyCaptcha(
+    String(formData.get("captchaToken") ?? ""),
+    String(formData.get("captchaAnswer") ?? ""),
+    ip,
+  );
+  if (!captcha.ok) {
+    return {
+      error:
+        captcha.reason === "throttled"
+          ? `Terlalu banyak percobaan verifikasi anti-bot. Coba lagi dalam ${captcha.retryAfterMin} menit.`
+          : "Kode verifikasi anti-bot salah atau kedaluwarsa. Silakan coba lagi.",
+    };
+  }
+
   const since = new Date(Date.now() - REQUEST_WINDOW_MS);
   const recent = await prisma.accountRequest.count({ where: { ip, createdAt: { gte: since } } });
   if (recent >= MAX_REQUESTS_PER_IP) {
