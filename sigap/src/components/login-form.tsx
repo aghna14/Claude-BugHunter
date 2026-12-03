@@ -4,7 +4,6 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import {
   AlertCircle,
   ArrowLeft,
-  Building2,
   Eye,
   EyeOff,
   Loader2,
@@ -12,7 +11,6 @@ import {
   LogIn,
   Mail,
   ShieldCheck,
-  UserCog,
 } from "lucide-react";
 import {
   abortTwoFactorAction,
@@ -23,12 +21,6 @@ import {
 } from "@/app/actions/auth";
 import { OtpInput } from "@/components/otp-input";
 import { CaptchaField } from "@/components/captcha-field";
-
-const demoAccounts = [
-  { label: "Super Admin", email: "admin@ciamiskab.go.id", password: "Admin#123", icon: ShieldCheck },
-  { label: "Auditor", email: "auditor@ciamiskab.go.id", password: "Auditor#123", icon: UserCog },
-  { label: "Operator OPD", email: "disdik@ciamiskab.go.id", password: "Opd#1234", icon: Building2 },
-];
 
 /**
  * Login card. The credentials step is unchanged; when the signed-in account has
@@ -131,36 +123,6 @@ function LoginFlow({ onRestart }: { onRestart: () => void }) {
           {pending ? "Memverifikasi..." : "Masuk ke Portal"}
         </button>
       </form>
-
-      <div className="my-6 flex items-center gap-3">
-        <div className="h-px flex-1 bg-line" />
-        <span className="text-[11px] font-medium uppercase tracking-wider text-muted">Akun demo</span>
-        <div className="h-px flex-1 bg-line" />
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-3">
-        {demoAccounts.map((acct) => {
-          const Icon = acct.icon;
-          return (
-            <button
-              key={acct.label}
-              type="button"
-              onClick={() => {
-                setEmail(acct.email);
-                setPassword(acct.password);
-              }}
-              className="group flex flex-col items-start gap-1.5 rounded-xl border border-line bg-surface-2/60 p-3 text-left transition-all hover:border-accent/40 hover:bg-surface-2"
-            >
-              <Icon className="h-4 w-4 text-accent" />
-              <span className="text-xs font-semibold text-fg">{acct.label}</span>
-              <span className="w-full truncate text-[10px] text-muted">{acct.email}</span>
-            </button>
-          );
-        })}
-      </div>
-      <p className="mt-3 text-center text-[11px] text-muted">
-        Klik salah satu akun demo untuk mengisi kredensial secara otomatis.
-      </p>
     </div>
   );
 }
