@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { prisma } from "@/lib/prisma";
@@ -105,4 +106,133 @@ export async function clearOtpFailures(userId: string) {
   await prisma.loginAttempt.deleteMany({
     where: { identifier: otpIdentifier(userId), success: false },
   });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mandatory enrolment state                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A privileged account that has proven its password but has no 2FA yet is not
+ * fully signed in. Instead of a session it receives this short-lived "pending
+ * enrolment" cookie that only the forced-setup page and its actions accept.
+ * A real `linmas_session` is issued only after enrolment completes, so no
+ * dashboard route and no API route can be reached in the meantime.
+ */
+export const PENDING_ENROLL_COOKIE = "linmas_2fa_enroll";
+const PENDING_ENROLL_TTL_SECONDS = 20 * 60;
+
+export async function createPendingEnrollment(userId: string, tokenVersion: number) {
+  const token = await new SignJWT({ uid: userId, tv: tokenVersion, p: "enroll" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("20m")
+    .sign(secret);
+
+  (await cookies()).set(PENDING_ENROLL_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: PENDING_ENROLL_TTL_SECONDS,
+  });
+}
+
+export type PendingEnrollment = { userId: string; tokenVersion: number };
+
+export async function readPendingEnrollment(): Promise<PendingEnrollment | null> {
+  const token = (await cookies()).get(PENDING_ENROLL_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret);
+    if (payload.p !== "enroll") return null;
+    const userId = typeof payload.uid === "string" ? payload.uid : null;
+    if (!userId) return null;
+    return { userId, tokenVersion: Number(payload.tv ?? 0) };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPendingEnrollment() {
+  (await cookies()).delete(PENDING_ENROLL_COOKIE);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Recovery codes                                                              */
+/* -------------------------------------------------------------------------- */
+
+/** Unambiguous alphabet (no I/O/0/1) so codes are easy to type from paper. */
+const RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const RECOVERY_GROUP = 5;
+const RECOVERY_GROUPS = 2;
+const RECOVERY_COUNT = 10;
+
+/** Dedicated HMAC key derived from the session secret. */
+const RECOVERY_KEY = createHash("sha256")
+  .update(Buffer.from(getSessionSecret()))
+  .update("linmas-2fa-recovery-v1")
+  .digest();
+
+/** Uppercases and strips separators so "abcde-fghij" matches what was issued. */
+export function normalizeRecoveryCode(value: string): string {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function recoveryDigest(code: string): string {
+  return createHmac("sha256", RECOVERY_KEY).update(normalizeRecoveryCode(code)).digest("hex");
+}
+
+function randomRecoveryCode(): string {
+  const groups: string[] = [];
+  for (let g = 0; g < RECOVERY_GROUPS; g += 1) {
+    let group = "";
+    for (let i = 0; i < RECOVERY_GROUP; i += 1) {
+      group += RECOVERY_ALPHABET[randomInt(0, RECOVERY_ALPHABET.length)];
+    }
+    groups.push(group);
+  }
+  return groups.join("-");
+}
+
+/**
+ * Replaces every recovery code for the user with a fresh set and returns the
+ * plaintext codes (the only time they exist outside a hash). Called at enrolment
+ * and whenever the user regenerates them.
+ */
+export async function issueRecoveryCodes(userId: string): Promise<string[]> {
+  const codes = Array.from({ length: RECOVERY_COUNT }, () => randomRecoveryCode());
+  await prisma.$transaction([
+    prisma.twoFactorRecoveryCode.deleteMany({ where: { userId } }),
+    prisma.twoFactorRecoveryCode.createMany({
+      data: codes.map((code) => ({ userId, codeHash: recoveryDigest(code) })),
+    }),
+  ]);
+  return codes;
+}
+
+/** Consumes a single unused recovery code. Returns false when it does not match. */
+export async function verifyAndConsumeRecoveryCode(userId: string, code: string): Promise<boolean> {
+  const normalized = normalizeRecoveryCode(code);
+  if (normalized.length < RECOVERY_GROUP * RECOVERY_GROUPS) return false;
+
+  const match = await prisma.twoFactorRecoveryCode.findFirst({
+    where: { userId, codeHash: recoveryDigest(normalized), usedAt: null },
+    select: { id: true },
+  });
+  if (!match) return false;
+
+  await prisma.twoFactorRecoveryCode.update({
+    where: { id: match.id },
+    data: { usedAt: new Date() },
+  });
+  return true;
+}
+
+export async function countUnusedRecoveryCodes(userId: string): Promise<number> {
+  return prisma.twoFactorRecoveryCode.count({ where: { userId, usedAt: null } });
+}
+
+export async function clearRecoveryCodes(userId: string) {
+  await prisma.twoFactorRecoveryCode.deleteMany({ where: { userId } });
 }

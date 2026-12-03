@@ -168,7 +168,10 @@ function LoginFlow({ onRestart }: { onRestart: () => void }) {
 function TwoFactorStep({ email, onRestart }: { email: string; onRestart: () => void }) {
   const [state, formAction, pending] = useActionState<TwoFactorState, FormData>(verifyTwoFactorAction, {});
   const [code, setCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
   const [leaving, startLeave] = useTransition();
+
+  const canSubmit = useRecovery ? code.trim().length >= 8 : code.length === 6;
 
   const backToCredentials = () => {
     startLeave(async () => {
@@ -215,22 +218,52 @@ function TwoFactorStep({ email, onRestart }: { email: string; onRestart: () => v
             )}
 
             <div>
-              <label className="label">Kode 6 digit</label>
-              <OtpInput
-                name="code"
-                size="lg"
-                autoFocus
-                disabled={pending}
-                onChange={setCode}
-              />
+              <div className="flex items-center justify-between">
+                <label className="label mb-0">{useRecovery ? "Kode pemulihan" : "Kode 6 digit"}</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUseRecovery((v) => !v);
+                    setCode("");
+                  }}
+                  className="mb-1.5 text-[11px] font-medium text-accent hover:underline"
+                >
+                  {useRecovery ? "Pakai kode authenticator" : "Pakai kode pemulihan"}
+                </button>
+              </div>
+              {useRecovery ? (
+                <input
+                  name="code"
+                  autoFocus
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  disabled={pending}
+                  placeholder="XXXXX-XXXXX"
+                  className="input text-center font-mono uppercase tracking-[0.3em]"
+                />
+              ) : (
+                <OtpInput
+                  name="code"
+                  size="lg"
+                  autoFocus
+                  disabled={pending}
+                  onChange={setCode}
+                />
+              )}
               <p className="mt-2 text-[11px] text-muted">
-                Kode berganti setiap 30 detik. Pastikan jam perangkat Anda akurat.
+                {useRecovery
+                  ? "Masukkan salah satu kode pemulihan yang Anda simpan saat mengaktifkan 2FA."
+                  : "Kode berganti setiap 30 detik. Pastikan jam perangkat Anda akurat."}
               </p>
             </div>
 
             <button
               type="submit"
-              disabled={pending || code.length !== 6}
+              disabled={pending || !canSubmit}
               className="btn-primary h-11 w-full text-[15px]"
             >
               {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}

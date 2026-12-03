@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { prisma } from "@/lib/prisma";
 import { getSessionSecret, SESSION_COOKIE as COOKIE_NAME } from "@/lib/session";
+import { needsTwoFactorEnrollment } from "@/lib/two-factor-policy";
 
 const secret = getSessionSecret();
 
@@ -53,6 +54,10 @@ export const getSessionUser = cache(async () => {
     // matches the user's current counter. Tokens issued before this field
     // existed have no `tv` and are treated as version 0.
     if (Number(payload.tv ?? 0) !== user.tokenVersion) return null;
+    // Privileged roles without 2FA are only "half" authenticated: no session is
+    // honoured for them, so both pages and API routes fail closed. They are sent
+    // through the forced-enrolment flow instead.
+    if (needsTwoFactorEnrollment(user)) return null;
     return user;
   } catch {
     return null;

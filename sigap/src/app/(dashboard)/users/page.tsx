@@ -9,6 +9,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  ShieldOff,
   Trash2,
   UserCheck,
   UserPlus,
@@ -22,13 +23,14 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { canManage, requireUser } from "@/lib/auth";
 import { ROLE_META } from "@/lib/constants";
+import { isTwoFactorRequired } from "@/lib/two-factor-policy";
 import { cn, fromNow, initials } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
 import { RoleBadge } from "@/components/badges";
 import { EmptyState } from "@/components/empty-state";
 import { Modal } from "@/components/modal";
 import { ConfirmSubmit } from "@/components/confirm-submit";
-import { createUser, updateUser, resetUserPassword, toggleUserActive, deleteUser } from "@/app/actions/users";
+import { createUser, updateUser, resetUserPassword, resetUserTwoFactor, toggleUserActive, deleteUser } from "@/app/actions/users";
 
 type OpdOption = { id: string; name: string; code: string };
 
@@ -247,7 +249,18 @@ export default async function UsersPage({
                     </div>
                   </td>
                   <td className="hidden md:table-cell">
-                    <RoleBadge value={u.role} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <RoleBadge value={u.role} />
+                      {u.twoFactorEnabled ? (
+                        <span className="badge bg-emerald-500/10 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400">
+                          <ShieldCheck className="h-3 w-3" /> 2FA
+                        </span>
+                      ) : isTwoFactorRequired(u.role) ? (
+                        <span className="badge bg-amber-500/10 text-amber-600 ring-amber-500/20 dark:text-amber-400">
+                          <ShieldOff className="h-3 w-3" /> 2FA wajib
+                        </span>
+                      ) : null}
+                    </div>
                   </td>
                   <td className="hidden max-w-[200px] lg:table-cell">
                     <span className="block truncate text-xs">{u.opd?.name ?? "—"}</span>
@@ -349,6 +362,36 @@ export default async function UsersPage({
                           </div>
                         </form>
                       </Modal>
+
+                      {(u.twoFactorEnabled || isTwoFactorRequired(u.role)) && (
+                        <Modal
+                          title="Reset verifikasi dua langkah"
+                          description={`${u.name} akan diminta mengaktifkan ulang 2FA saat login berikutnya.`}
+                          trigger={
+                            <button className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-emerald-500" title="Reset 2FA">
+                              <ShieldOff className="h-3.5 w-3.5" />
+                            </button>
+                          }
+                        >
+                          <form action={resetUserTwoFactor} className="space-y-4">
+                            <input type="hidden" name="id" value={u.id} />
+                            <p className="text-sm text-muted">
+                              Reset akan menghapus secret authenticator dan semua kode pemulihan{" "}
+                              <span className="font-semibold text-fg">{u.name}</span>, serta memaksa keluar dari semua
+                              perangkat. Gunakan hanya bila pengguna kehilangan akses ke perangkatnya.
+                            </p>
+                            <div className="flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-3 text-[10px] leading-relaxed text-muted">
+                              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                              Pengguna akan diminta mengaktifkan verifikasi dua langkah lagi saat login berikutnya.
+                            </div>
+                            <div className="flex justify-end border-t border-line pt-4">
+                              <ConfirmSubmit message={`Reset 2FA untuk ${u.name}?`} className="btn-primary">
+                                <ShieldOff className="h-4 w-4" /> Reset 2FA
+                              </ConfirmSubmit>
+                            </div>
+                          </form>
+                        </Modal>
+                      )}
 
                       <form action={toggleUserActive}>
                         <input type="hidden" name="id" value={u.id} />

@@ -6,6 +6,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { canManage, requireUser } from "@/lib/auth";
+import { clearRecoveryCodes } from "@/lib/two-factor";
 
 const createSchema = z.object({
   name: z.string().trim().min(3, "Nama minimal 3 karakter"),
@@ -182,6 +183,59 @@ export async function toggleUserActive(formData: FormData) {
 
   revalidatePath("/users");
   redirect(`/users?ok=${encodeURIComponent(target.isActive ? "Pengguna dinonaktifkan" : "Pengguna diaktifkan")}`);
+}
+
+/**
+ * Administrator reset of a user's two-factor setup. This is the recovery path
+ * when someone loses their authenticator device. It clears the secret and every
+ * recovery code and revokes sessions, so privileged accounts are pushed back
+ * through the mandatory-enrolment flow on their next login.
+ */
+export async function resetUserTwoFactor(formData: FormData) {
+  const actor = await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const target = await prisma.user.findUnique({ where: { id } });
+  if (!target) redirect("/users?err=Pengguna tidak ditemukan");
+  if (target.id === actor.id) {
+    redirect(`/users?err=${encodeURIComponent("Kelola 2FA akun Anda sendiri dari halaman Pengaturan")}`);
+  }
+
+  await prisma.user.update({
+    where: { id },
+    data: {
+      twoFactorEnabled: false,
+      twoFactorSecret: null,
+      twoFactorEnabledAt: null,
+      // Revoke every session so the reset takes effect immediately.
+      tokenVersion: { increment: 1 },
+    },
+  });
+  await clearRecoveryCodes(id);
+
+  await prisma.activityLog.create({
+    data: {
+      action: "2FA pengguna direset",
+      detail: `${target.name} (${target.email}) — verifikasi dua langkah dinonaktifkan oleh administrator`,
+      userId: actor.id,
+      icon: "shield-off",
+      entity: "user",
+      entityId: id,
+    },
+  });
+
+  await prisma.notification.create({
+    data: {
+      userId: id,
+      type: "warning",
+      title: "Verifikasi dua langkah direset",
+      message:
+        "Administrator mereset verifikasi dua langkah akun Anda. Pada login berikutnya Anda akan diminta mengaktifkannya kembali.",
+      link: "/settings",
+    },
+  });
+
+  revalidatePath("/users");
+  redirect("/users?ok=Verifikasi dua langkah berhasil direset");
 }
 
 export async function deleteUser(formData: FormData) {

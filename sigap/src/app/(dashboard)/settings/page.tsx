@@ -32,6 +32,8 @@ import { RoleBadge } from "@/components/badges";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { updateProfile, changePassword } from "@/app/actions/settings";
 import { TwoFactorSettings } from "@/components/two-factor-settings";
+import { countUnusedRecoveryCodes } from "@/lib/two-factor";
+import { isTwoFactorRequired } from "@/lib/two-factor-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -59,11 +61,18 @@ export default async function SettingsPage() {
 
   const [vulnCount, appCount, assessmentCount, certCount] = counts;
 
+  const twoFactorRequired = isTwoFactorRequired(user.role);
+  const recoveryCount = user.twoFactorEnabled ? await countUnusedRecoveryCodes(user.id) : 0;
+
   const securityItems = [
     { label: "Sesi aktif", value: "1 perangkat", icon: Laptop },
     { label: "Masa berlaku sesi", value: "7 hari", icon: CalendarDays },
     { label: "Autentikasi", value: "Password + sesi terenkripsi", icon: Lock },
-    { label: "Verifikasi 2FA", value: user.twoFactorEnabled ? "Aktif" : "Nonaktif", icon: Smartphone },
+    {
+      label: "Verifikasi 2FA",
+      value: user.twoFactorEnabled ? "Aktif" : twoFactorRequired ? "Wajib" : "Nonaktif",
+      icon: Smartphone,
+    },
     { label: "Peran akses", value: ROLE_META[user.role]?.label ?? user.role, icon: ShieldCheck },
   ];
 
@@ -184,12 +193,19 @@ export default async function SettingsPage() {
               <div>
                 <h2 className="text-sm font-semibold">Verifikasi Dua Langkah (2FA)</h2>
                 <p className="text-xs text-muted">
-                  Gunakan Google Authenticator untuk kode OTP 6 digit saat masuk.
+                  {twoFactorRequired
+                    ? "Wajib untuk peran Anda. Gunakan Google Authenticator untuk kode OTP 6 digit saat masuk."
+                    : "Gunakan Google Authenticator untuk kode OTP 6 digit saat masuk."}
                 </p>
               </div>
             </div>
 
-            <TwoFactorSettings initialEnabled={user.twoFactorEnabled} email={user.email} />
+            <TwoFactorSettings
+              initialEnabled={user.twoFactorEnabled}
+              email={user.email}
+              required={twoFactorRequired}
+              initialRecoveryCount={recoveryCount}
+            />
           </section>
 
           <section className="card p-5 sm:p-6">

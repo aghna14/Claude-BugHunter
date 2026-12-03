@@ -137,6 +137,7 @@ model User {
   certificates           Certificate[]
   activities             ActivityLog[]
   notifications          Notification[]
+  recoveryCodes          TwoFactorRecoveryCode[]
   reports                Report[]
   scanJobs               ScanJob[]        @relation("ScanTriggered")
   uploadedExternalScans  ExternalScan[]   @relation("ExternalScanUploader")
@@ -357,6 +358,21 @@ model LoginAttempt {
   @@index([identifier, createdAt])
   @@index([ip, createdAt])
   @@index([createdAt])
+}
+
+/// One-time recovery codes for two-factor authentication. Codes are shown once
+/// at enrolment and only a keyed hash is stored, so a database leak cannot be
+/// turned into working codes. Each code can be used a single time (`usedAt`).
+model TwoFactorRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @db.Text
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([userId, usedAt])
 }
 
 model AccountRequest {
