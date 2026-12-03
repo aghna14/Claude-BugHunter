@@ -1,0 +1,51 @@
+# LINMAS Ciamis — unit systemd (produksi)
+# ---------------------------------------------------------------------------
+# Pasang:
+#   sudo cp linmas.service /etc/systemd/system/linmas.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now linmas
+#   sudo systemctl status linmas
+#
+# Sesuaikan User/Group, WorkingDirectory, dan EnvironmentFile bila path Anda
+# berbeda dari /opt/linmas/repo/sigap.
+# ---------------------------------------------------------------------------
+[Unit]
+Description=LINMAS Ciamis - Sistem Informasi Gerbang Aplikasi & Pengamanan (Next.js)
+Documentation=https://github.com/elementalsouls/Claude-BugHunter
+After=network-online.target mysql.service
+Wants=network-online.target mysql.service
+
+[Service]
+Type=simple
+
+# Jalankan sebagai user pemilik kode, BUKAN root.
+#   sudo useradd -r -m -d /opt/linmas -s /usr/sbin/nologin linmas
+User=linmas
+Group=linmas
+
+WorkingDirectory=/opt/linmas/repo/sigap
+
+# Semua variabel produksi dibaca dari .env (jangan pakai kutip aneh di nilai).
+EnvironmentFile=/opt/linmas/repo/sigap/.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Naikkan bila RAM VM kecil (build/run); hapus bila RAM >= 4 GB.
+# Environment=NODE_OPTIONS=--max-old-space-size=2048
+
+ExecStart=/usr/bin/npm run start
+Restart=always
+RestartSec=5
+
+# Beri kesempatan proses menutup dengan rapi saat stop/restart.
+KillSignal=SIGINT
+TimeoutStopSec=20
+
+# --- Pengerasan dasar (opsional) -------------------------------------------
+# Longgarkan bila ada modul scanner yang gagal spawn (nuclei/python/playwright).
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
