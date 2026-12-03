@@ -11,6 +11,7 @@ import {
   VULN_STATUS_META,
 } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
+import { PdfBrandLogo } from "@/lib/pdf/brand-logo";
 
 const C = {
   ink: "#0f172a",
@@ -37,13 +38,7 @@ const s = StyleSheet.create({
   },
   topBand: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
   brandRow: { flexDirection: "row", alignItems: "center" },
-  logo: {
-    width: 26,
-    height: 26,
-    borderRadius: 7,
-    backgroundColor: C.brand,
-    marginRight: 8,
-  },
+  logoWrap: { marginRight: 8 },
   brandName: { fontFamily: "Helvetica-Bold", fontSize: 12, color: C.ink, letterSpacing: 0.4 },
   brandSub: { fontSize: 6.5, color: C.muted, letterSpacing: 1.2, marginTop: 1 },
   metaRight: { alignItems: "flex-end" },
@@ -126,7 +121,9 @@ function Header({ title, subtitle, meta = [] }: { title: string; subtitle?: stri
     <>
       <View style={s.topBand}>
         <View style={s.brandRow}>
-          <View style={s.logo} />
+          <View style={s.logoWrap}>
+            <PdfBrandLogo size={24} />
+          </View>
           <View>
             <Text style={s.brandName}>LINMAS CIAMIS</Text>
             <Text style={s.brandSub}>DINAS KOMUNIKASI DAN INFORMATIKA</Text>

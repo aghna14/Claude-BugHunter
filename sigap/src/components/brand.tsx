@@ -1,30 +1,74 @@
 import { cn } from "@/lib/utils";
+import {
+  BRAND_GATE_ARCH_PATH,
+  BRAND_GATE_BASE_PATH,
+  BRAND_GATE_CHECK_PATH,
+  BRAND_GRADIENT_ID,
+  BRAND_GRADIENT_SOFT_ID,
+  BRAND_GRADIENT_STOPS,
+  BRAND_LOGO_INK,
+  BRAND_LOGO_VIEWBOX,
+  BRAND_SHIELD_PATH,
+} from "@/lib/brand-logo";
 
+/**
+ * LINMAS logo mark — a gradient shield holding a gate with a check
+ * (Gerbang Aplikasi & Pengamanan). The shield silhouette is the tile itself, so
+ * the mark reads as a solid emblem at any size, from the 32px header to the
+ * 26px report header.
+ */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <div
-      className={cn(
-        "relative grid shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 ring-1 ring-white/15 shadow-sm shadow-indigo-950/30",
-        className ?? "h-9 w-9",
-      )}
+    <svg
+      viewBox={BRAND_LOGO_VIEWBOX}
+      className={cn("shrink-0 drop-shadow-sm", className ?? "h-9 w-9")}
+      aria-hidden
+      focusable="false"
     >
-      {/* Soft top-light so the tile reads as a solid emblem, not a floating blob. */}
-      <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/20 to-transparent" />
-      <svg viewBox="0 0 24 24" fill="none" className="relative h-[56%] w-[56%]" aria-hidden>
-        <path
-          d="M12 2.6l7.4 3.1v5.1c0 4.9-3.1 8.6-7.4 10.6-4.3-2-7.4-5.7-7.4-10.6V5.7L12 2.6z"
-          fill="#ffffff"
-          opacity="0.97"
-        />
-        <path
-          d="M8.9 11.9l2.1 2.1 4.2-4.5"
-          stroke="#0b1020"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
+      <defs>
+        <linearGradient id={BRAND_GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
+          {BRAND_GRADIENT_STOPS.map((stop) => (
+            <stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />
+          ))}
+        </linearGradient>
+        {/* Soft top-light so the emblem reads as a solid tile, not a flat blob. */}
+        <linearGradient id={BRAND_GRADIENT_SOFT_ID} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.24" />
+          <stop offset="0.55" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={BRAND_SHIELD_PATH} fill={`url(#${BRAND_GRADIENT_ID})`} />
+      <path d={BRAND_SHIELD_PATH} fill={`url(#${BRAND_GRADIENT_SOFT_ID})`} />
+      <path
+        d={BRAND_SHIELD_PATH}
+        fill="none"
+        stroke="#ffffff"
+        strokeOpacity="0.2"
+        strokeWidth="0.9"
+      />
+      <path
+        d={BRAND_GATE_ARCH_PATH}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d={BRAND_GATE_BASE_PATH}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d={BRAND_GATE_CHECK_PATH}
+        fill="none"
+        stroke={BRAND_LOGO_INK}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
